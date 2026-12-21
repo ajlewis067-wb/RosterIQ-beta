@@ -1410,7 +1410,34 @@ const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&
 const clk=t=>String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clone=o=>JSON.parse(JSON.stringify(o)),KEY='rosteriq-next-v1';
 const mk=(positions,rows,max=120)=>({positions,profile:'Generic',pre:0,post:0,max,break:30,preferred:60,mealRules:{min:30,preferred:60},events:[],priorities:[],
  people:rows.map(([id,s,e,q,tr,t])=>({id,start:s,end:e,quals:q.split(','),training:tr?tr.split(','):[],trainer:!!t,os:false,ojt:[],active:true}))});
-const TPL={blank:{n:'Blank, start from scratch',d:'Your own positions and people. Rename the positions, then type names under a shift on the Team tab.',f:()=>{const d=mk('Position 1,Position 2,Position 3',[]);d.lanes=[{name:'Day',start:'06:00',end:'14:00'}];return d}},atc:{n:'Air traffic control tower',d:'Evening watch with trainers, trainees and a supervisor.',f:()=>clone(SAMPLE)},
+
+const atcBase=(facility,positions,people)=>({facility,positions,profile:'Generic',pre:0,post:0,max:120,break:30,preferred:60,mealRules:{min:30,preferred:60},events:[],priorities:[],referenceRules:true,osRules:{rest:30,post:15,limit:120},
+ lanes:[{name:'Day',start:'06:00',end:'14:00'}],
+ people:people.map(([id,kind,q,tr,ojt])=>({id,start:'06:00',end:'14:00',quals:q.split(','),training:tr?tr.split(','):[],trainer:kind==='i',os:kind==='o',ojt:ojt?ojt.split(','):[],active:true}))});
+const TRACON_POS='Radar North,Radar South,Radar East,Radar West,Assist/Coordinator,CIC';
+const TRACON_R='Radar North,Radar South,Radar East,Radar West,Assist/Coordinator';
+const tpl_tracon=()=>atcBase('tracon',TRACON_POS,[
+ ['Supervisor A','o',TRACON_POS],['Supervisor B','o',TRACON_POS],
+ ['Instructor A','i',TRACON_R+',CIC','','Radar North,Radar South,Radar East,Radar West,Assist/Coordinator'],['Instructor B','i',TRACON_R,'','Radar East,Radar West,Assist/Coordinator'],
+ ['Controller A','c',TRACON_R+',CIC'],['Controller B','c',TRACON_R],['Controller C','c','Radar North,Radar South,Assist/Coordinator'],['Controller D','c','Radar East,Radar West,Assist/Coordinator'],['Controller E','c',TRACON_R],['Controller F','c','Radar North,Radar East,Assist/Coordinator'],
+ ['Trainee A','c','Assist/Coordinator','Radar North,Radar South'],['Trainee B','c','Assist/Coordinator,Radar North','Radar East']]);
+const UD_POS='LC,GC,CD,Radar North,Radar South,Assist/Coordinator,CIC';
+const tpl_updown=()=>atcBase('updown',UD_POS,[
+ ['Supervisor A','o',UD_POS],['Supervisor B','o',UD_POS],
+ ['Instructor A','i','LC,GC,CD,Radar North,Radar South,Assist/Coordinator,CIC','','LC,GC,CD,Radar North,Radar South'],['Instructor B','i','LC,GC,CD,Radar North,Radar South,Assist/Coordinator','','LC,GC,CD,Assist/Coordinator'],
+ ['Controller A','c','LC,GC,CD,Radar North,Radar South,Assist/Coordinator,CIC'],['Controller B','c','LC,GC,CD,Radar North,Radar South,Assist/Coordinator'],['Controller C','c','LC,GC,CD,Radar North,Assist/Coordinator'],['Controller D','c','LC,GC,CD,Assist/Coordinator'],
+ ['Controller E','c','LC,GC,CD,Radar South,Assist/Coordinator'],['Controller F','c','LC,GC,CD,Radar North,Radar South,Assist/Coordinator'],['Controller G','c','GC,CD,Assist/Coordinator'],['Controller H','c','LC,GC,CD'],
+ ['Trainee A','c','GC,CD,Assist/Coordinator','LC'],['Trainee B','c','GC,CD,Assist/Coordinator','Radar North'],['Trainee C','c','Assist/Coordinator,GC','CD']]);
+const ARTCC_POS='R-Side,D-Side,High,Low';
+const tpl_artcc=()=>atcBase('artcc',ARTCC_POS,[
+ ['Supervisor A','o',ARTCC_POS],['Supervisor B','o',ARTCC_POS],
+ ['Instructor A','i',ARTCC_POS,'','R-Side,D-Side,High,Low'],['Instructor B','i',ARTCC_POS,'','R-Side,D-Side,High,Low'],
+ ['Controller A','c',ARTCC_POS],['Controller B','c',ARTCC_POS],['Controller C','c','R-Side,D-Side,High'],['Controller D','c','R-Side,D-Side,Low'],['Controller E','c',ARTCC_POS],['Controller F','c','D-Side,High,Low'],
+ ['Trainee A','c','D-Side,Low','R-Side,High'],['Trainee B','c','D-Side','R-Side'],['Trainee C','c','D-Side,High','R-Side,Low']]);
+const TPL={blank:{n:'Blank, start from scratch',d:'Your own positions and people. Rename the positions, then type names under a shift on the Team tab.',f:()=>{const d=mk('Position 1,Position 2,Position 3',[]);d.lanes=[{name:'Day',start:'06:00',end:'14:00'}];return d}},atc:{g:'atc',n:'Air traffic control tower',d:'Local, ground, clearance delivery and CIC. Evening watch with trainers, trainees and a supervisor.',f:()=>{const d=clone(SAMPLE);d.facility='tower';d.referenceRules=true;return d}},
+ tracon:{g:'atc',n:'TRACON',d:'Radar North, South, East and West, Assist/Coordinator and CIC. Edit the names on the Positions tab.',f:tpl_tracon},
+ updown:{g:'atc',n:'Up/down facility (tower and TRACON)',d:'Tower positions and TRACON radar positions in one roster, with people qualified on both sides.',f:tpl_updown},
+ artcc:{g:'atc',n:'ARTCC (en route center)',d:'R-Side, D-Side, High and Low. Run each area as its own roster for now.',f:tpl_artcc},
  rest:{n:'Restaurant',d:'Front and back of house for a busy day.',f:()=>mk('Host,Grill,Fry,Expo',[['Ana','10:00','18:00','Host,Grill,Fry,Expo',0,1],['Ben','10:00','18:00','Host,Expo'],['Cara','10:00','18:00','Grill,Fry'],['Dev','10:00','18:00','Grill,Fry,Expo'],['Eli','10:00','18:00','Host,Fry'],['Fay','10:00','18:00','Host,Expo'],['Gus','10:00','18:00','Expo','Grill']])},
  hosp:{n:'Hospital ward',d:'Twelve-hour day shift across triage and wards.',f:()=>mk('Triage,Ward A,Ward B,Charge',[['Rivera','07:00','19:00','Triage,Ward A,Ward B,Charge',0,1],['Chen','07:00','19:00','Triage,Ward A,Ward B'],['Okafor','07:00','19:00','Ward A,Ward B,Charge'],['Patel','07:00','19:00','Triage,Ward A'],['Novak','07:00','19:00','Ward A,Ward B'],['Silva','07:00','19:00','Triage,Ward B'],['Kim','07:00','19:00','Ward A','Triage']],120)}};
 let S={pmsg:'',paste:'',imp:null,data:null,res:null,conv:null,v:null,ms:0,view:'rotation',stale:false,hist:[],fut:[],msg:''};
@@ -1544,7 +1571,7 @@ function impHtml(){const m=S.imp;if(!m)return '';const bad=m.errors.length&&!m.p
  (m.warnings.length?'<p class="warn"><b>Please review</b><br>'+m.warnings.map(e=>'Row '+e.row+': '+esc(e.text)).join('<br>')+'</p>':'')+
  (m.people.length?`<p class="sub">Positions found: ${m.positions.map(esc).join(', ')}</p><div class="row"><label class="sub">Max minutes on position <input type="number" id="imax" value="90" min="30" max="240" step="15" style="width:80px"></label><label class="sub">Break minutes <input type="number" id="ibrk" value="30" min="15" max="120" step="15" style="width:80px"></label></div>`:'')+
  `<div class="row" style="margin-top:10px">${m.people.length&&!bad?'<button class="btn" id="csvload">Load and generate</button>':''}<button class="btn g" id="csvcancel">Cancel</button></div></div>`}
-function setupHtml(){return `${S.msg?`<div class="banner bad">${esc(S.msg)}</div>`:''}<h2>Start with a template</h2><div class="grid2">${Object.entries(TPL).map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div>
+function setupHtml(){return `${S.msg?`<div class="banner bad">${esc(S.msg)}</div>`:''}<h2>Choose your facility type</h2><div class="grid2">${Object.entries(TPL).filter(([k,t])=>t.g==='atc').map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div><h2>Other workplaces</h2><div class="grid2">${Object.entries(TPL).filter(([k,t])=>t.g!=='atc').map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div>
  <h2>Import from a spreadsheet</h2><div class="card"><p class="sub" style="margin-top:0">Upload a CSV file, or copy rows from Excel or Google Sheets and paste them below. Columns: <b>Name, Start, End, Qualified for</b> (required), plus <b>Training for, Trainer, Supervisor</b> (optional). Separate several positions with semicolons.</p>
  <div class="row"><label class="btn g">Choose CSV file<input id="csvfile" type="file" accept=".csv,.tsv,.txt,text/csv" hidden></label><button class="btn g" id="csvtemplate">Download template</button></div>
  <textarea id="csvpaste" rows="4" style="width:100%;margin-top:10px;font:12px monospace;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="Or paste rows here (header row first)">${esc(S.paste||'')}</textarea><div class="row" style="margin-top:8px"><button class="btn g" id="csvparse">Check pasted rows</button></div></div>${impHtml()}<h2>Your data</h2><div class="row"><label class="btn g">Import saved roster (.json)<input id="file" type="file" accept=".json" hidden></label><button class="btn g" id="export" ${S.data?'':'disabled'}>Export roster</button><button class="btn g" id="print" ${S.res?'':'disabled'}>Print rotation</button></div>
@@ -1605,7 +1632,7 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 6 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 7 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
  $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
 const snap=()=>JSON.stringify(S.res.rows);
