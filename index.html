@@ -604,15 +604,36 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
         if (q < T && ca === 0 && q - e < recP[i]) return false;
         return cb + (e - s) + ca <= maxRunS[i];
       };
+      // Training may not reduce how many required positions can be staffed at a moment. Where staffing is already short
+      // without any training, training is still allowed as long as it does not make that shortage worse.
+      // When strictOS is on, a supervisor with home positions counts toward coverage only on those home positions, so training is not
+      // planned on the assumption that the supervisor will work an operational position.
+      const strictOS = !!options._strictOS;
+      const covQ = (i, j) => qualOK[i][j] && (!strictOS || !people[i].os || !people[i].home.length || positions[j].requires.some((x) => people[i].home.includes(x)));
+      const baseCover = new Map();
+      const baseSize = (k) => {
+        if (!baseCover.has(k)) {
+          const adj0 = [];
+          for (let j = 0; j < P; j++) {
+            if (!req[j][k] || positions[j].optional) continue;
+            const c = [];
+            for (let i = 0; i < n; i++) if (covQ(i, j) && avail[i][k]) c.push(i);
+            adj0.push(c);
+          }
+          baseCover.set(k, maxMatching(adj0, n));
+        }
+        return baseCover.get(k);
+      };
       const coverageHolds = (k) => {
-        const adj = [];
+        const adj = []; let taken = 0;
         for (let j = 0; j < P; j++) {
-          if (!req[j][k] || positions[j].optional || plan.cell[j * T + k]) continue;
+          if (!req[j][k] || positions[j].optional) continue;
+          if (plan.cell[j * T + k]) { taken++; continue; }
           const c = [];
-          for (let i = 0; i < n; i++) if (qualOK[i][j] && isFree(i, k)) c.push(i);
+          for (let i = 0; i < n; i++) if (covQ(i, j) && isFree(i, k)) c.push(i);
           adj.push(c);
         }
-        return maxMatching(adj, n) === adj.length;
+        return maxMatching(adj, n) + taken >= baseSize(k);
       };
       const apply = (a, b, j, s, len) => {
         for (let k = s; k < s + len; k++) {
@@ -711,7 +732,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
           else if (t.noOverlap > 0) reason = 'No remaining time where trainee and an eligible trainer are both available (' + t.noOverlap + ' blocked placements). Not proven impossible.';
           else reason = 'No valid placement found within the planner limits (not proven impossible).';
         }
-        report.set(b, { id: people[b].id, targetMinutes: target, achievedMinutes: achieved, upperBoundMinutes: Math.min(ubSlots * slot, target), reason });
+        report.set(b, { id: people[b].id, targetMinutes: target, achievedMinutes: achieved, upperBoundMinutes: Math.min(ubSlots * slot, target), reason, ...(options.debugTally ? { tally: t } : {}) });
       }
       return { plan, report };
     }
@@ -894,16 +915,40 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     // Training gives way only where it actually costs coverage. Vacancies that exist even with no training at all
     // (for example a position nobody is qualified for) are not training's fault, so training is kept.
     const reqVac = (b) => b.result.vacancies.filter((v) => !v.optional);
-    let noSlots = new Set(), trimmed = 0, baseline = null;
+    let baseline = null;
     if (built.plan.sessions.length && reqVac(built).length) {
       baseline = build(true, null);
       const baseKeys = new Set(reqVac(baseline).map((v) => v.k + ':' + v.j));
-      while (reqVac(built).length > baseKeys.size && trimmed < 3) {
-        trimmed++;
-        for (const v of reqVac(built).filter((x) => !baseKeys.has(x.k + ':' + x.j))) for (let d = -8; d <= 8; d++) noSlots.add(v.k + d);
-        built = build(false, noSlots);
+      const fine = (b) => reqVac(b).length <= baseKeys.size;
+      const trained = (b) => [...b.report.values()].reduce((x, v) => x + v.achievedMinutes, 0);
+      const fullGoal = tr.targetMinutes;
+      // Trim only the training sessions that overlap an extra vacancy (not whole hours around it), a few rounds, at each goal.
+      // Of all the plans that cost no coverage, keep the one with the most training. Training is dropped completely only if none exists.
+      const attempt = (goal) => {
+        tr.targetMinutes = goal;
+        const ns = new Set(); let cand = goal === fullGoal ? built : build(false, null), rounds = 0;
+        while (!fine(cand) && rounds < 6) {
+          rounds++;
+          for (const v of reqVac(cand).filter((x) => !baseKeys.has(x.k + ':' + x.j))) for (let d = -7; d <= 1; d++) ns.add(v.k + d);
+          cand = build(false, ns);
+        }
+        return cand;
+      };
+      let best = null, bestGoal = fullGoal;
+      for (const g of [fullGoal, 120, 90, 60, 45, 30]) {
+        if (g > fullGoal || (g !== fullGoal && g >= fullGoal)) continue;
+        const cand = attempt(g);
+        if (fine(cand) && cand.plan.sessions.length && (!best || trained(cand) > trained(best))) { best = cand; bestGoal = g; }
+        if (best && g === fullGoal) break;
       }
-      if (reqVac(built).length > baseKeys.size) built = baseline;
+      tr.targetMinutes = fullGoal;
+      if (best) {
+        built = best;
+        if (bestGoal !== fullGoal) {
+          stats.trainingGoalReducedTo = bestGoal;
+          for (const v of built.report.values()) { v.targetMinutes = fullGoal; v.reason = 'Part of the daily goal: planning more would leave a required position uncovered. ' + (v.reason || ''); }
+        }
+      } else { built = baseline; stats.trainingDropped = true; }
     }
 
     // ---- Repair of short assignments ------------------------------------------------------------
@@ -1037,7 +1082,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
   }
 
   // Home positions are a preference. If honouring them costs coverage, coverage wins and the result says so.
-  function generate(input, options = {}) {
+  function generateHome(input, options = {}) {
     const first = generateCore(input, options);
     const hasHome = (input.people || []).some((p) => Array.isArray(p.home) && p.home.length);
     if (!hasHome || first.status === 'complete' || first.status === 'invalid-input' || first.status === 'internal-error') return first;
@@ -1046,6 +1091,37 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     const out = better ? relaxed : first;
     out.homeRelaxed = better;
     return out;
+  }
+
+  // Supervisors (OS) work their home positions (for example CIC). If the first result puts a supervisor on operational positions,
+  // a second attempt plans without counting on the supervisor for them. It is used when it covers just as much and keeps most of the training.
+  const osOpsMinutes = (r, input) => {
+    let m = 0;
+    for (const p of input.people || []) {
+      if (!p.os || !Array.isArray(p.home) || !p.home.length || !r.rows) continue;
+      for (const row of r.rows) row.a.forEach((c, j) => { if (c === p.id && !(r.requires[j] || []).some((q) => p.home.includes(q))) m += 15; });
+    }
+    return m;
+  };
+  const trainTotal = (r) => ((r.training && r.training.trainees) || []).reduce((x, t) => x + t.achievedMinutes, 0);
+  function generate(input, options = {}) {
+    const a = generateHome(input, options);
+    if (options._strictOS !== undefined || a.status === 'invalid-input' || a.status === 'internal-error') return a;
+    const ops = osOpsMinutes(a, input);
+    a.osOnOperational = ops;
+    if (!ops) return a;
+    const b = generateHome(input, { ...options, _strictOS: true });
+    const okStatus = b.status !== 'internal-error' && b.status !== 'invalid-input';
+    const covers = okStatus && b.uncovered.length <= a.uncovered.length;
+    const trains = trainTotal(a) === 0 || trainTotal(b) >= 0.7 * trainTotal(a);
+    const bOps = okStatus ? osOpsMinutes(b, input) : ops;
+    if (covers && trains && bOps < ops) {
+      b.osOnOperational = bOps;
+      b.osNote = b.osOnOperational ? 'Supervisor time on operational positions was cut from ' + ops + ' to ' + b.osOnOperational + ' minutes. The rest was needed to keep every position covered.' : 'Supervisors are kept on their home positions.';
+      return b;
+    }
+    a.osNote = 'A supervisor works operational positions for ' + ops + ' minutes in total because required coverage or training could not be met without it.';
+    return a;
   }
 
   const api = { generate, hungarian, maxMatching };
@@ -1552,10 +1628,12 @@ function grid(){const r=S.res,V=variants(),K=r.rows.map(row=>row.a.map(x=>JSON.s
 function legend(){const V=variants(),by={};S.res.people.forEach(q=>{const p=S.data.people.find(x=>x.id===q.id);if(p)(by[role(p)]=by[role(p)]||[]).push(q.id)});
  return '<div class="card noprint" style="margin:0 0 12px;padding:10px 14px">'+AREAS.filter(a=>by[a[0]]).map(a=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:3px 0"><b style="min-width:78px">${a[1]}</b>${by[a[0]].map(id=>`<span class="pill rl-${a[0]}" style="--v:${V[id]||0}">${esc(id)}</span>`).join('')}</div>`).join('')+'</div>'}
 function awaySummary(){const ev=(S.data.events||[]);if(!ev.length)return'';return `<div class="card" style="margin-bottom:10px"><b>Away from the operation</b> <span class="pill">${ev.length}</span><div class="sub" style="margin-top:4px">${ev.map(e=>esc(e.id)+', '+esc(e.type)+(e.full?' (whole shift)':' '+esc(e.start)+'-'+esc(e.end))).join(' · ')}</div></div>`}
+function trainWarn(){const r=S.res;if(!r||!r.training)return '';const z=r.training.trainees.filter(t=>t.achievedMinutes===0);if(!z.length)return '';
+ return `<div class="banner warn noprint"><b>No training was scheduled for ${z.map(t=>esc(t.id)).join(', ')}.</b> ${esc(z[0].reason||'')}${z.length>1&&z.some(t=>t.reason!==z[0].reason)?' See Insights for each person.':''}</div>`}
 function viewRotation(){if(!S.data)return setupHtml();if(!S.res)return '<div class="card">Generating…</div>';
  const [c,t,m]=STAT[S.res.status]||['warn',S.res.status,''],v=S.v;
- return kpis()+`<div class="banner ${c}"><b>${t}.</b> ${m}${S.stale?' <b>Team changed — generate again.</b>':''}</div>`+
- (S.res.homeRelaxed?`<div class="banner warn"><b>Supervisor on an operational position.</b> ${osReport().filter(o=>o.other).map(o=>esc(o.id)+' worked '+Object.entries(o.where).map(([k,m])=>esc(k)+' for '+m+' min').join(', ')).join('; ')}. This was needed to keep every position covered.</div>`:'')+
+ return kpis()+`<div class="banner ${c}"><b>${t}.</b> ${m}${S.stale?' <b>Team changed — generate again.</b>':''}</div>`+trainWarn()+
+ ((S.res.homeRelaxed||osReport().some(o=>o.other>0))?`<div class="banner warn"><b>Supervisor on an operational position.</b> ${osReport().filter(o=>o.other).map(o=>esc(o.id)+' worked '+Object.entries(o.where).map(([k,m])=>esc(k)+' for '+m+' min').join(', ')).join('; ')}. ${esc(S.res.osNote||'This was needed to keep every position covered.')} Home position: ${esc((osReport()[0]||{homeNames:[]}).homeNames.join(', ')||'none set')}. Change it under Guidelines, Supervisors.</div>`:'')+
  (v.violations.length?`<div class="banner bad"><b>Rule conflicts after your edit</b><br>${v.violations.slice(0,6).map(esc).join('<br>')}</div>`:'')+
  awaySummary()+legend()+`<div class="row noprint" style="margin-bottom:10px"><button class="btn g" id="undo" ${S.hist.length?'':'disabled'}>↶ Undo</button><button class="btn g" id="redo" ${S.fut.length?'':'disabled'}>↷ Redo</button><span class="sub">Click any cell to reassign. Every change is checked instantly.</span></div>`+grid()}
 const AREAS=[['certified','Certified','Qualified to work positions independently'],['trainee','Trainees','Working toward certification on the positions listed'],['os','OS','Operations supervisors, who lead the shift'],['ojti','OJTI','On-the-job training instructors, who train and certify trainees']];
@@ -1755,7 +1833,7 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 14 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 16 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
  $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
 const snap=()=>JSON.stringify(S.res.rows);
