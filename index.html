@@ -6,9 +6,10 @@
 <!-- Copyright (c) 2026 Andrew Lewis. All rights reserved. No license to copy, modify or redistribute is granted. -->
 <meta name="copyright" content="Copyright 2026 Andrew Lewis. All rights reserved.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<meta name="theme-color" content="#102537">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlJvc3RlcklRIj4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJiZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBiMjU0NSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzFkNGVkOCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPgo8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIgZmlsbD0idXJsKCNiZykiLz4KPGcgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjE3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii45MiI+PHBhdGggZD0iTTMxNi45IDg4LjcgQTE3OCAxNzggMCAwIDEgMzcwLjQgMzkyLjQiLz48cGF0aCBkPSJNMTk1LjEgNDIzLjMgQTE3OCAxNzggMCAwIDEgMTQxLjYgMTE5LjYiLz48L2c+CjxnIGZpbGw9IiNmZmZmZmYiIG9wYWNpdHk9Ii45MiI+PHBhdGggZD0iTTM0NC4yIDQxNC4zIEwzODUuNiA0MTAuNCBMMzU1LjMgMzc0LjNaIi8+PHBhdGggZD0iTTE2Ny44IDk3LjcgTDEyNi40IDEwMS42IEwxNTYuNyAxMzcuN1oiLz48L2c+CjxyZWN0IHg9IjE1NCIgeT0iMTU0IiB3aWR0aD0iOTQiIGhlaWdodD0iOTQiIHJ4PSIzNCIgZmlsbD0iI2NmZTBmZiIvPgo8cmVjdCB4PSIyNjQiIHk9IjE1NCIgd2lkdGg9Ijk0IiBoZWlnaHQ9Ijk0IiByeD0iMzQiIGZpbGw9IiM3ZmUwY2YiLz4KPHJlY3QgeD0iMTU0IiB5PSIyNjQiIHdpZHRoPSI5NCIgaGVpZ2h0PSI5NCIgcng9IjM0IiBmaWxsPSIjZmZkODhhIi8+CjxyZWN0IHg9IjI2NCIgeT0iMjY0IiB3aWR0aD0iOTQiIGhlaWdodD0iOTQiIHJ4PSIzNCIgZmlsbD0iI2ZmZmZmZiIvPgo8L3N2Zz4=">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#5b3fe0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RosterIQ">
 <meta name="claude:search" content="RosterIQ is a workforce scheduling and position rotation app. Load a team, generate a validated rotation, edit assignments in the grid with instant rule checks, review training progress and coverage, print or export. Templates for air traffic control, restaurants and hospital wards. Works offline.">
@@ -144,14 +145,22 @@ table.rot td.t{background:linear-gradient(90deg,hsl(172 42% 86%),hsl(40 68% 86%)
 .board{display:grid;gap:12px;margin:6px 0 18px}.lane{border:1.5px dashed var(--line);border-radius:18px;background:var(--panel);padding:12px 14px}.lane.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}.lane.bench{background:transparent}
 .lanehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.lanehead input[type=text]{width:120px}.lanehead input[type=time]{width:112px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;align-items:center}.chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 10px;border-radius:22px;font-weight:800;font-size:14px;cursor:grab;user-select:none;border:2px solid transparent;touch-action:manipulation}
-.chip.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}.chip.dragging{opacity:.4}
+.chip.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}.chip.dragging{opacity:.4}.chip.paused{border:2px dashed var(--muted,#8a94a6);opacity:.78}.trrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}.trpick{display:inline-flex;align-items:center;gap:6px}.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}.seg button{border:0;background:transparent;color:inherit;padding:5px 12px;font-weight:700;cursor:pointer}.seg button.on{background:var(--accent);color:#fff}
 .lanedd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.lanedd input[type=text]{flex:1 1 200px;min-width:0}
 .legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}.legend .chip{height:26px;min-width:0;font-size:12px;cursor:default}
 </style>
 </head>
 <body>
 <div class="shell">
-<nav class="nav"><div class="logo"><img src="rosteriq.svg" alt="" width="38" height="38" style="border-radius:9px">RosterIQ</div>
+<nav class="nav"><div class="logo"><i style="background:none;box-shadow:none;border-radius:0;width:36px;height:36px"><svg width="36" height="36" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bgn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b2545"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs>
+<rect width="512" height="512" rx="116" fill="url(#bgn)"/>
+<g fill="none" stroke="#ffffff" stroke-width="17" stroke-linecap="round" opacity=".92"><path d="M316.9 88.7 A178 178 0 0 1 370.4 392.4"/><path d="M195.1 423.3 A178 178 0 0 1 141.6 119.6"/></g>
+<g fill="#ffffff" opacity=".92"><path d="M344.2 414.3 L385.6 410.4 L355.3 374.3Z"/><path d="M167.8 97.7 L126.4 101.6 L156.7 137.7Z"/></g>
+<rect x="154" y="154" width="94" height="94" rx="34" fill="#cfe0ff"/>
+<rect x="264" y="154" width="94" height="94" rx="34" fill="#7fe0cf"/>
+<rect x="154" y="264" width="94" height="94" rx="34" fill="#ffd88a"/>
+<rect x="264" y="264" width="94" height="94" rx="34" fill="#ffffff"/>
+</svg></i>RosterIQ</div>
 <button data-v="rotation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Rotation</button><button data-v="team"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.5M18 14.5c1.8.7 3 2.5 3 5.5"/></svg>Team</button><button data-v="positions"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>Positions</button><button data-v="guidelines"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Guidelines</button><button data-v="insights"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</button><button data-v="setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Setup</button><div class="sp"></div><small id="eng"></small></nav>
 <main id="app"></main>
 </div>
@@ -1133,7 +1142,9 @@ function toEngineInput(d, opts = {}) {
   if (positions.some((p) => p.alias)) note('approximation', 'Merged positions are labelled with a * (for example LC*) in the new engine output.');
 
   // --- people ---
-  const eventsFor = (id) => (d.events || []).filter((e) => e.id === id).map((e) => ({ start: e.start, end: e.end, type: e.type || 'Event' }));
+  // Away-from-position entries are clock times. On an overnight shift, times before the shift start belong to the next morning, so they move onto the shift's own timeline (25:00 = 01:00).
+  const toTimeline = (p, hhmm) => { const m = mins(hhmm), s = mins(p.start), overnight = mins(p.end) <= s; const v = overnight && m < s ? m + 1440 : m; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+  const eventsFor = (id) => { const p = (d.people || []).find((x) => x.id === id) || {}; return (d.events || []).filter((e) => e.id === id && e.start && e.end).map((e) => { const a = toTimeline(p, e.start); let b = toTimeline(p, e.end); if (mins(b) <= mins(a)) b = String(Math.floor((mins(b) + 1440) / 60)).padStart(2, '0') + ':' + String((mins(b) + 1440) % 60).padStart(2, '0'); return { start: a, end: b, type: e.type || 'Event' }; }); };
   const ref = org || !refRules ? { enabled: false, notes: [] } : refRules.applyReferenceCeilings(d);
   ref.notes.forEach((n) => note(n.severity, n.text));
   const cap = (v) => (ref.enabled || isHOU ? Math.min(v, ref.ceil || 120) : v);
@@ -1149,7 +1160,7 @@ function toEngineInput(d, opts = {}) {
     const [s, e] = shift(p);
     return {
       id: p.id, start: hhmm(s), end: hhmm(e), pre: pre(p), post: post(p),
-      quals: p.quals || [], training: p.training || [], canTrain: !!p.trainer, trainOn: p.ojt && p.ojt.length ? p.ojt : null,
+      quals: p.quals || [], training: p.trainingOn === false ? [] : (p.training || []), canTrain: !!p.trainer, trainOn: p.ojt && p.ojt.length ? p.ojt : null, trainingPaused: p.trainingOn === false,
       os: !!p.os, home: p.os ? homeQuals : [], maxRun: dutyLimit(p), recovery: p.os ? d.osRules?.rest ?? 30 : d.break, events: eventsFor(p.id),
     };
   });
@@ -1250,7 +1261,7 @@ function validateRotation(r, opts = {}) {
         // Availability
         if (row.t < mins(p.start) || row.t + slot > mins(p.end))
           violations.push(`${id} assigned outside shift at ${clock(row.t)}`);
-        if (events.some(e => e.id === id && row.t >= mins(e.start) && row.t < mins(e.end)))
+        if (events.some(e => { if (e.id !== id) return false; const a = mins(e.start); let b = mins(e.end); if (b <= a) b += 1440; return [0, 1440].some(o => row.t >= a + o && row.t < b + o); }))
           violations.push(`${id} assigned during an event at ${clock(row.t)}`);
       }
     });
@@ -1468,12 +1479,13 @@ function grid(){const r=S.res,V=variants(),K=r.rows.map(row=>row.a.map(x=>JSON.s
   return `<td class="${cls} rl-${rlOf(x)}" ${at} style="--v:${V[x]||0}">${same?rng:esc(x)}</td>`}).join('')+'</tr>'});return h+'</table></div>'}
 function legend(){const V=variants(),by={};S.res.people.forEach(q=>{const p=S.data.people.find(x=>x.id===q.id);if(p)(by[role(p)]=by[role(p)]||[]).push(q.id)});
  return '<div class="card noprint" style="margin:0 0 12px;padding:10px 14px">'+AREAS.filter(a=>by[a[0]]).map(a=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:3px 0"><b style="min-width:78px">${a[1]}</b>${by[a[0]].map(id=>`<span class="pill rl-${a[0]}" style="--v:${V[id]||0}">${esc(id)}</span>`).join('')}</div>`).join('')+'</div>'}
+function awaySummary(){const ev=(S.data.events||[]);if(!ev.length)return'';return `<div class="card" style="margin-bottom:10px"><b>Away from the operation</b> <span class="pill">${ev.length}</span><div class="sub" style="margin-top:4px">${ev.map(e=>esc(e.id)+', '+esc(e.type)+(e.full?' (whole shift)':' '+esc(e.start)+'-'+esc(e.end))).join(' · ')}</div></div>`}
 function viewRotation(){if(!S.data)return setupHtml();if(!S.res)return '<div class="card">Generating…</div>';
  const [c,t,m]=STAT[S.res.status]||['warn',S.res.status,''],v=S.v;
  return kpis()+`<div class="banner ${c}"><b>${t}.</b> ${m}${S.stale?' <b>Team changed — generate again.</b>':''}</div>`+
  (S.res.homeRelaxed?`<div class="banner warn"><b>Supervisor on an operational position.</b> ${osReport().filter(o=>o.other).map(o=>esc(o.id)+' worked '+Object.entries(o.where).map(([k,m])=>esc(k)+' for '+m+' min').join(', ')).join('; ')}. This was needed to keep every position covered.</div>`:'')+
  (v.violations.length?`<div class="banner bad"><b>Rule conflicts after your edit</b><br>${v.violations.slice(0,6).map(esc).join('<br>')}</div>`:'')+
- legend()+`<div class="row noprint" style="margin-bottom:10px"><button class="btn g" id="undo" ${S.hist.length?'':'disabled'}>↶ Undo</button><button class="btn g" id="redo" ${S.fut.length?'':'disabled'}>↷ Redo</button><span class="sub">Click any cell to reassign. Every change is checked instantly.</span></div>`+grid()}
+ awaySummary()+legend()+`<div class="row noprint" style="margin-bottom:10px"><button class="btn g" id="undo" ${S.hist.length?'':'disabled'}>↶ Undo</button><button class="btn g" id="redo" ${S.fut.length?'':'disabled'}>↷ Redo</button><span class="sub">Click any cell to reassign. Every change is checked instantly.</span></div>`+grid()}
 const AREAS=[['certified','Certified','Qualified to work positions independently'],['trainee','Trainees','Working toward certification on the positions listed'],['os','OS','Operations supervisors, who lead the shift'],['ojti','OJTI','On-the-job training instructors, who train and certify trainees']];
 const role=p=>p.os?'os':p.trainer?'ojti':(p.training&&p.training.length)?'trainee':'certified';
 const setRole=(p,r)=>{const all=S.data.positions.split(',').map(x=>x.trim()).filter(Boolean);p.os=r==='os';p.trainer=r==='ojti';
@@ -1487,12 +1499,16 @@ function shiftName(st){const h=+st.split(':')[0];return h>=5&&h<11?'Day':h>=11&&
 function ensureLanes(){const d=S.data;d.lanes=d.lanes||[];const have=new Set(d.lanes.map(l=>laneKey(l.start,l.end)));
  d.people.forEach(p=>{if(p.active===false)return;const k=laneKey(p.start,p.end);if(!have.has(k)){have.add(k);let nm=shiftName(p.start),n=2;const names=d.lanes.map(l=>l.name);const base=nm;while(names.includes(nm))nm=base+' '+n++;d.lanes.push({name:nm,start:p.start,end:p.end})}});
  if(!d.lanes.length)d.lanes.push({name:'Day',start:'06:00',end:'14:00'});return d.lanes}
-const chipHtml=(p,i)=>`<span class="chip rl-${role(p)} ${S.selChip===i?'sel':''}" draggable="true" data-chip="${i}" title="${esc(p.id)} · ${esc(p.os?'OS':p.trainer?'OJTI':(p.training&&p.training.length)?'Trainee':'Certified')}" tabindex="0">${esc(initials(p.id))}</span>`;
+const chipHtml=(p,i)=>`<span class="chip rl-${role(p)} ${p.trainingOn===false?'paused':''} ${S.selChip===i?'sel':''}" draggable="true" data-chip="${i}" title="${esc(p.id)} · ${esc(p.os?'OS':p.trainer?'OJTI':(p.training&&p.training.length)?'Trainee':'Certified')}" tabindex="0">${esc(initials(p.id))}</span>`;
+
+const isTrainee=p=>!p.os&&!p.trainer&&p.training&&p.training.length;
+function trRow(m){const tr=m.filter(([p])=>isTrainee(p));if(!tr.length)return'';
+ return `<div class="trrow"><span class="sub"><b>Training today?</b></span>${tr.map(([p,i])=>`<span class="trpick"><span class="sub">${esc(initials(p.id))}</span><span class="seg" role="group" aria-label="Training for ${esc(p.id)}"><button data-trn="${i}" data-yn="1" class="${p.trainingOn===false?'':'on'}" aria-pressed="${p.trainingOn===false?'false':'true'}">Yes</button><button data-trn="${i}" data-yn="0" class="${p.trainingOn===false?'on':''}" aria-pressed="${p.trainingOn===false?'true':'false'}">No</button></span></span>`).join('')}<span class="sub">Choose No for a trainee who is paused, between positions, or not training on this shift. They still work the positions they are qualified on.</span></div>`}
 function boardHtml(){const d=S.data,lanes=ensureLanes(),ps=d.people;
  const inLane=l=>ps.map((p,i)=>[p,i]).filter(([p])=>p.active!==false&&p.start===l.start&&p.end===l.end);
  const bench=ps.map((p,i)=>[p,i]).filter(([p])=>p.active===false);
  const sel=S.selChip!=null&&ps[S.selChip];
- const laneHtml=(l,li)=>{const m=inLane(l);return `<div class="lane" data-lane="${li}"><div class="lanehead"><input type="text" data-lf="name" data-li="${li}" value="${esc(l.name)}" aria-label="Shift name"><input type="time" data-lf="start" data-li="${li}" value="${l.start}" aria-label="Start"><span class="sub">to</span><input type="time" data-lf="end" data-li="${li}" value="${l.end}" aria-label="End"><span class="pill p-ok">${m.length}</span>${sel?`<button class="btn" data-place="${li}">Place ${esc(initials(sel.id))} here</button>`:''}${m.length?'':`<button class="btn g" data-lanedel="${li}">Remove shift</button>`}</div><div class="chips">${m.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drop people here</span>'}</div><div class="lanedd"><input type="text" data-lanetext="${li}" placeholder="Type names or initials, separated by commas: AB, CD, Rivera" aria-label="Add people to ${esc(l.name)}"><select data-lanerole="${li}"><option value="certified">Certified</option><option value="trainee">Trainee</option><option value="ojti">OJTI</option><option value="os">OS</option></select><button class="btn" data-laneadd="${li}">Add</button></div></div>`};
+ const laneHtml=(l,li)=>{const m=inLane(l);return `<div class="lane" data-lane="${li}"><div class="lanehead"><input type="text" data-lf="name" data-li="${li}" value="${esc(l.name)}" aria-label="Shift name"><input type="time" data-lf="start" data-li="${li}" value="${l.start}" aria-label="Start"><span class="sub">to</span><input type="time" data-lf="end" data-li="${li}" value="${l.end}" aria-label="End"><span class="pill p-ok">${m.length}</span>${sel?`<button class="btn" data-place="${li}">Place ${esc(initials(sel.id))} here</button>`:''}${m.length?'':`<button class="btn g" data-lanedel="${li}">Remove shift</button>`}</div><div class="chips">${m.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drop people here</span>'}</div>${trRow(m)}<div class="lanedd"><input type="text" data-lanetext="${li}" placeholder="Type names or initials, separated by commas: AB, CD, Rivera" aria-label="Add people to ${esc(l.name)}"><select data-lanerole="${li}"><option value="certified">Certified</option><option value="trainee">Trainee</option><option value="ojti">OJTI</option><option value="os">OS</option></select><button class="btn" data-laneadd="${li}">Add</button></div></div>`};
  return `<h2>Shifts</h2><p class="sub noprint">Drag initials onto a shift, or tap a person and then tap “Place here”. You can also type names under each shift. Hours come from the shift, so you set them once.</p>`+
  `<div class="legend noprint"><span class="sub">Colors:</span><span class="chip rl-certified">Certified</span><span class="chip rl-trainee">Trainee</span><span class="chip rl-ojti">OJTI</span><span class="chip rl-os">OS</span></div>`+
  `<div class="board">${lanes.map(laneHtml).join('')}<div class="lane bench" data-lane="bench"><div class="lanehead"><b>Not working today</b><span class="pill">${bench.length}</span>${sel&&sel.active!==false?'<button class="btn g" data-place="bench">Move '+esc(initials(sel.id))+' here</button>':''}</div><div class="chips">${bench.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drag people here to leave them off today’s rotation</span>'}</div></div></div>`+
@@ -1504,8 +1520,37 @@ function laneAddText(li,txt,rl){const d=S.data,l=d.lanes[li],all=d.positions.spl
   if(ex>=0){placePerson(ex,li);moved++;return}
   const p={id:nm,start:l.start,end:l.end,quals:rl==='trainee'?[]:all.slice(),training:[],trainer:false,os:false,ojt:[],active:true};setRole(p,rl);d.people.push(p);added++});
  S.stale=true;save();S.boardMsg=`${added} added${moved?`, ${moved} moved`:''} to ${l.name}.`}
+
+const AWAY_TYPES=['Sick leave','Annual leave','Excused absence','Training team meeting','eLMS','Meeting','Other (type it)'];
+const hm=t=>{const[h,m]=String(t).split(':').map(Number);return h*60+m};
+const smallShift=p=>S.data.people.filter(x=>x.start===p.start&&x.end===p.end).length<=2;
+function awayWho(v){const d=S.data,ps=d.people;if(v==='all')return ps.map(p=>p.id);
+ if(v.startsWith('p:'))return[ps[+v.slice(2)]&&ps[+v.slice(2)].id].filter(Boolean);
+ if(v.startsWith('lane:')){const l=d.lanes[+v.slice(5)];return l?ps.filter(p=>p.active!==false&&p.start===l.start&&p.end===l.end).map(p=>p.id):[]}
+ if(v.startsWith('role:'))return ps.filter(p=>p.active!==false&&role(p)===v.slice(5)).map(p=>p.id);return[]}
+function awayHtml(){const d=S.data;d.events=d.events||[];const ps=d.people,sel=S.selChip!=null&&ps[S.selChip]?'p:'+S.selChip:'';
+ const lanes=ensureLanes();
+ const who=`<optgroup label="One person">${ps.map((p,i)=>`<option value="p:${i}" ${sel==='p:'+i?'selected':''}>${esc(p.id)}</option>`).join('')}</optgroup><optgroup label="A group"><option value="all">Everyone</option>${lanes.map((l,i)=>`<option value="lane:${i}">Everyone on ${esc(l.name)} (${l.start}-${l.end})</option>`).join('')}${AREAS.map(a=>`<option value="role:${a[0]}">All ${a[0]==='trainee'?'trainees':esc(a[1])}</option>`).join('')}</optgroup>`;
+ const list=d.events.map((e,i)=>`<tr><td>${esc(e.id)}</td><td>${esc(e.type)}</td><td>${e.full?'Whole shift':esc(e.start)+' to '+esc(e.end)}</td><td><button class="btn g" data-awaydel="${i}">Remove</button></td></tr>`).join('');
+ return `<h2 style="margin-top:22px">Away from the operation</h2><p class="sub noprint">Leave, meetings and eLMS time. A whole shift takes the person out of today’s rotation. A time window keeps them on the roster and shows the reason in the rotation. Time windows (meetings, eLMS) are not applied to shifts of two or fewer people, such as a two-person midnight shift. Only the type is saved, never the reason behind it, and it stays on this device.</p>`+
+ `<div class="card"><div class="row" style="align-items:flex-end;gap:10px"><label class="sub" style="display:grid;gap:4px">Who<select id="away_who">${who}</select></label><label class="sub" style="display:grid;gap:4px">Type<select id="away_type">${AWAY_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label><label class="sub" id="away_customw" style="display:none;gap:4px">Name it<input type="text" id="away_custom" size="16" placeholder="e.g. Jury duty"></label><label class="sub" style="display:flex;gap:6px;align-items:center;padding-bottom:8px"><input type="checkbox" id="away_whole" checked>Whole shift</label><label class="sub away_t" style="display:none;gap:4px">From<input type="time" id="away_from" value="10:00"></label><label class="sub away_t" style="display:none;gap:4px">To<input type="time" id="away_to" value="11:00"></label><button class="btn" id="away_add">Add</button></div>${S.awayMsg?`<div class="${S.awayMsg.startsWith('Added')&&!/Skipped/.test(S.awayMsg)?'pill p-ok':/^Added/.test(S.awayMsg)?'banner warn':'banner bad'}" style="margin-top:8px">${esc(S.awayMsg)}</div>`:''}</div>`+
+ (list?`<div class="scroll" style="max-height:none;margin-top:10px"><table><tr><th>Person</th><th>Type</th><th>When</th><th></th></tr>${list}</table></div>`:'<div class="sub" style="margin-top:8px">No one is marked away.</div>')}
+function awayAdd(){const d=S.data;d.events=d.events||[];const who=document.getElementById('away_who').value;let type=document.getElementById('away_type').value;
+ if(type.startsWith('Other')){type=cleanName(document.getElementById('away_custom').value);if(!type){S.awayMsg='Type a name for this kind of time away.';return}}
+ const whole=document.getElementById('away_whole').checked,f=document.getElementById('away_from').value,t=document.getElementById('away_to').value;
+ if(!whole&&(!f||!t||f===t)){S.awayMsg='Pick a start and an end time that are different.';return}
+ const ids=awayWho(who);if(!ids.length){S.awayMsg='No one is in that group.';return}
+ let n=0,skipped=[];ids.forEach(id=>{const p=d.people.find(x=>x.id===id);if(!p)return;
+  if(!whole&&smallShift(p)){skipped.push(id);return}
+  const s=whole?p.start:f,e=whole?p.end:t;
+  if(d.events.some(x=>x.id===id&&x.type===type&&x.start===s&&x.end===e))return;
+  d.events.push({id,type,start:s,end:e,full:whole});if(whole)p.active=false;n++});
+ S.stale=true;save();const sk=skipped.length?` Skipped ${skipped.length} on shifts of two or fewer people, where meetings and eLMS do not happen. Use Whole shift for leave on those shifts.`:'';S.awayMsg=n?`Added ${type} for ${n} ${n===1?'person':'people'}.${sk}`:(skipped.length?`Nothing added.${sk}`:'Those entries already exist.')}
+function awayDel(i){const d=S.data,e=d.events[i];if(!e)return;d.events.splice(i,1);
+ if(e.full){const p=d.people.find(x=>x.id===e.id);if(p&&!d.events.some(x=>x.id===e.id&&x.full))p.active=true}
+ S.stale=true;save()}
 function viewTeam(){if(!S.data)return setupHtml();const ps=S.data.people;
- return boardHtml()+(S.boardMsg?`<div class="pill p-ok" style="margin:4px 0">${esc(S.boardMsg)}</div>`:'')+`<h2 style="margin-top:20px">People and qualifications</h2><p class="sub noprint">Change a person’s area with the Role menu. Then press Generate rotation.${S.stale?' <b class="warn">Team changed — generate again.</b>':''}</p>`+
+ return boardHtml()+awayHtml()+(S.boardMsg?`<div class="pill p-ok" style="margin:4px 0">${esc(S.boardMsg)}</div>`:'')+`<h2 style="margin-top:20px">People and qualifications</h2><p class="sub noprint">Change a person’s area with the Role menu. Then press Generate rotation.${S.stale?' <b class="warn">Team changed — generate again.</b>':''}</p>`+
  AREAS.map(([k,n,d])=>{const rows=ps.map((p,i)=>[p,i]).filter(([p])=>role(p)===k);
   return `<div class="areahead"><div><h2 style="margin:0">${n} <span class="pill p-ok">${rows.length}</span></h2><div class="sub">${d}</div></div><button class="btn g noprint" data-add="${k}">+ Add</button></div>`+
   (rows.length?`<div class="scroll" style="max-height:none"><table><tr><th>On</th><th>Name</th><th>Role</th><th>Start</th><th>End</th><th>Qualified for</th><th>Training for</th><th></th></tr>${rows.map(([p,i])=>teamRow(p,i)).join('')}</table></div>`:'<div class="card sub">No one in this area yet.</div>')}).join('')+
@@ -1556,7 +1601,7 @@ function viewGuidelines(){if(!S.data)return setupHtml();const d=S.data,src=d.sou
   (n.startsWith('Supervisors')?`<div class="grule"><div><b>Exception authorized by</b><div class="sub">${exc?'<span class="warn">Required when the supervisor limit is longer than the standard limit.</span>':'Optional when there is no exception.'}</div></div><input type="text" data-g="osRules.authorizedBy" value="${esc(getv(d,'osRules.authorizedBy')||'')}" placeholder="Name, role and date" size="24"><span></span></div>`:'')+'</div>').join('')+
  `<div class="row" style="margin-top:16px"><button class="btn" id="regen">Apply and generate rotation</button><button class="btn g" id="gdefaults">Reset to defaults</button>${S.stale?'<b class="warn">Guidelines changed — generate again.</b>':''}</div>`+refSection()}
 function viewInsights(){if(!S.res)return '<div class="card">Generate a rotation first.</div>';const r=S.res;
- let h='<h2>Training</h2>'+(r.training.trainees.length?'<div class="grid2">'+r.training.trainees.map(t=>`<div class="card"><b>${esc(t.id)}</b> <span class="pill ${t.achievedMinutes>=t.targetMinutes?'p-ok':'p-warn'}">${t.achievedMinutes} / ${t.targetMinutes} min</span><div class="bar"><i style="width:${Math.min(100,100*t.achievedMinutes/t.targetMinutes)}%"></i></div><p class="sub">${esc(t.reason)}</p></div>`).join('')+'</div>':'<div class="card sub">No trainees in this roster.</div>');
+ const paused=(S.data.people||[]).filter(p=>p.active!==false&&p.trainingOn===false&&isTrainee(p));let h='<h2>Training</h2>'+(paused.length?`<div class="banner warn"><b>Training paused:</b> ${paused.map(p=>esc(p.id)).join(', ')}. Set on the Team tab. They work the positions they are qualified on and get no training sessions.</div>`:'')+(r.training.trainees.length?'<div class="grid2">'+r.training.trainees.map(t=>`<div class="card"><b>${esc(t.id)}</b> <span class="pill ${t.achievedMinutes>=t.targetMinutes?'p-ok':'p-warn'}">${t.achievedMinutes} / ${t.targetMinutes} min</span><div class="bar"><i style="width:${Math.min(100,100*t.achievedMinutes/t.targetMinutes)}%"></i></div><p class="sub">${esc(t.reason)}</p></div>`).join('')+'</div>':'<div class="card sub">No trainees in this roster.</div>');
  {const H=S.res.assignmentLengths||{},ks=Object.keys(H).map(Number).sort((a,b)=>a-b),tot=ks.reduce((s,k)=>s+H[k],0),mb=S.conv.input.rules.minBlock,shortN=ks.filter(k=>k<mb).reduce((s,k)=>s+H[k],0);
   if(tot)h+=`<h2>Assignment lengths</h2><div class="card"><p class="sub" style="margin-top:0">${tot} assignments. ${shortN?`<b class="warn">${shortN} shorter than the ${mb}-minute shortest assignment</b>, which happens only when staffing leaves no better option.`:`None is shorter than the ${mb}-minute shortest assignment.`} A combined position and its parts count as one assignment.</p><div class="lenbars">${ks.map(k=>`<span>${k} min</span><div class="bar"><i style="width:${Math.round(100*H[k]/Math.max(...ks.map(x=>H[x])))}%"></i></div><b>${H[k]}</b>`).join('')}</div></div>`}
  const os=osReport();if(os.length)h+='<h2>Supervisors</h2><div class="grid2">'+os.map(o=>`<div class="card"><b>${esc(o.id)}</b> <span class="pill ${o.other?'p-warn':'p-ok'}">${o.homeNames.length?o.home+' min on '+esc(o.homeNames.join(' / ')):'No home position set'}</span><p class="sub">${o.other?'Also covered '+Object.entries(o.where).map(([k,m])=>esc(k)+' for '+m+' min').join(', ')+' because no one else could.':'Stayed off operational positions.'}</p></div>`).join('')+'</div>';
@@ -1632,7 +1677,7 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 7 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 10 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
  $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
 const snap=()=>JSON.stringify(S.res.rows);
@@ -1689,6 +1734,16 @@ document.addEventListener('keydown',e=>{const t=e.target;if(t.matches&&t.matches
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lf!==undefined){const l=S.data.lanes[+t.dataset.li],f=t.dataset.lf,old={start:l.start,end:l.end};
  if(f==='name'){l.name=cleanName(t.value)||l.name}else{if(!t.value)return render();l[f]=t.value;S.data.people.forEach(p=>{if(p.active!==false&&p.start===old.start&&p.end===old.end){p.start=l.start;p.end=l.end}});S.stale=true}
  save();render()}});
+
+/* ---- away from the operation ---- */
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='away_type'){document.getElementById('away_customw').style.display=t.value.startsWith('Other')?'grid':'none'}
+ if(t.id==='away_whole'){document.querySelectorAll('.away_t').forEach(x=>x.style.display=t.checked?'none':'grid')}});
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('button');if(!t)return;
+ if(t.id==='away_add'){awayAdd();return render()}
+ if(t.dataset.awaydel!==undefined){awayDel(+t.dataset.awaydel);return render()}});
+
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-trn]');if(!b)return;const p=S.data.people[+b.dataset.trn];if(!p)return;
+ p.trainingOn=b.dataset.yn==='1';if(p.trainingOn)delete p.trainingOn;else p.trainingOn=false;S.stale=true;save();render()});
 </script>
 </body>
 </html>
