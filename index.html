@@ -580,6 +580,8 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       };
     }
     function planTraining(noTrainSlots, sessionMinutes, variant = 0) {
+      // Variants 4 and up are seeded random orderings and slot preferences, so the same input always gives the same plan.
+      const rv = variant >= 4 ? mulberry32(variant * 7919 + 13) : null, rk = rv ? people.map(() => rv()) : null;
       const plan = emptyPlan();
       const report = new Map();
       if (!tr.enabled) return { plan, report };
@@ -656,7 +658,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
 
       for (let guard = 0; guard < 400; guard++) {
         const active = learners.filter((i) => !done.has(i) && got.get(i) < targetS)
-          .sort((x, y) => (targetS - got.get(y)) - (targetS - got.get(x)) || (variant === 2 ? y - x : x - y));
+          .sort((x, y) => (targetS - got.get(y)) - (targetS - got.get(x)) || (variant === 2 ? y - x : rk ? rk[x] - rk[y] : x - y));
         if (!active.length) break;
         let progressed = false;
         for (const b of active) {
@@ -694,7 +696,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
                   for (let k = s; k < Math.min(T, e + debS) && cov; k++) if (!coverageHolds(k)) cov = false;
                   undo(a, b, j, s, L);
                   if (!cov) { t.coverage++; continue; }
-                  const slotScore = variant === 1 ? T - s : variant === 3 ? Math.abs(s - T / 2) : s;
+                  const slotScore = variant === 1 ? T - s : variant === 3 ? Math.abs(s - T / 2) : rv ? s + rv() * 12 : s;
                   const score = slotScore + (explicit(a, b, j) ? -200 : 0) + (lastTrainer.get(b) === a || lastTrainer.get(b) === undefined ? 0 : 30) + (L < sessS ? 20 : 0);
                   if (!best || score < best.score) best = { a, j, s, L, score };
                   found++;
@@ -974,9 +976,10 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       const quality = () => {
         const v = validate(frame(), { trainingTarget: tr.targetMinutes, minBlock: R.minBlock });
         const shorts = v.warnings.filter((w) => / short assignment /.test(w)).length;
+        // Long breaks are only a report on surplus time; they do not count against a repair (a short stint becoming a break is the point).
         const used = people.map((_, i) => 0); rows.forEach((row) => row.a.forEach((c) => { const id = Array.isArray(c) ? null : c; if (id != null && idx.has(id)) used[idx.get(id)]++; }));
         const u = used.filter((_, i) => qualCount[i] > 0), spread = u.length ? Math.max(...u) - Math.min(...u) : 0;
-        return { viol: v.violations.length, shorts, other: v.warnings.length - shorts, meals: meals(), spread: Math.floor(spread / 2), v };
+        return { viol: v.violations.length, shorts, other: v.warnings.filter((w) => !/ short assignment /.test(w) && !/ on break \d+ min starting /.test(w)).length, meals: meals(), spread: Math.floor(spread / 2), v };
       };
       const shortBlocks = () => {
         const out = [];
@@ -1833,7 +1836,7 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 16 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 17 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
  $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
 const snap=()=>JSON.stringify(S.res.rows);
