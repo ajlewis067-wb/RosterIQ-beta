@@ -1,0 +1,4 @@
+Copyright (c) 2026 Andrew Lewis. All rights reserved.
+
+RosterIQ is provided for beta testing only. No license is granted to copy, modify,
+redistribute, or sell this software or its source code without written permission.

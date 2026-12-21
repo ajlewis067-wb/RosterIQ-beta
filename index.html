@@ -1,0 +1,1667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RosterIQ</title>
+<!-- Copyright (c) 2026 Andrew Lewis. All rights reserved. No license to copy, modify or redistribute is granted. -->
+<meta name="copyright" content="Copyright 2026 Andrew Lewis. All rights reserved.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#5b3fe0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RosterIQ">
+<meta name="claude:search" content="RosterIQ is a workforce scheduling and position rotation app. Load a team, generate a validated rotation, edit assignments in the grid with instant rule checks, review training progress and coverage, print or export. Templates for air traffic control, restaurants and hospital wards. Works offline.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6fb;--panel:#fff;--fg:#101828;--muted:#667085;--line:#e4e7ec;--accent:#4f46e5;--accent2:#7c3aed;--nav:#0b1220;--ok:#067647;--okb:#d1fadf;--warn:#93370d;--warnb:#fef0c7;--bad:#b42318;--badb:#fee4e2;--cl:88%;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--panel:#161b22;--fg:#e6edf3;--muted:#8b98a9;--line:#2a323c;--accent:#8b8cff;--accent2:#b794f6;--nav:#070a10;--ok:#4cc38a;--okb:#0f2e22;--warn:#e0a040;--warnb:#33270d;--bad:#ff8a80;--badb:#3a1512;--cl:26%;--sh:0 1px 2px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#0d1117;--panel:#161b22;--fg:#e6edf3;--muted:#8b98a9;--line:#2a323c;--accent:#8b8cff;--accent2:#b794f6;--nav:#070a10;--ok:#4cc38a;--okb:#0f2e22;--warn:#e0a040;--warnb:#33270d;--bad:#ff8a80;--badb:#3a1512;--cl:26%;--sh:0 1px 2px rgba(0,0,0,.4)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+.nav{background:var(--nav);color:#c9d1e0;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:10px;align-items:center;color:#fff;font-weight:700;font-size:18px;margin:0 6px 22px}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-style:normal;font-size:15px}
+.nav button svg{flex:none}.nav button{all:unset;cursor:pointer;padding:10px 12px;border-radius:9px;display:flex;gap:10px;align-items:center;min-height:42px}
+.nav button:hover{background:rgba(255,255,255,.07)}.nav button.on{background:rgba(255,255,255,.13);color:#fff}
+.nav .sp{flex:1}.nav small{color:#7d8aa5;padding:0 12px}
+main{padding:22px 28px 48px;min-width:0}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:22px;margin:0;letter-spacing:-.02em}h2{font-size:15px;margin:26px 0 10px}.sub{color:var(--muted)}
+.btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:10px;padding:10px 16px;font:600 14px inherit;cursor:pointer;min-height:42px;box-shadow:var(--sh)}
+.btn.g{background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:none}.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--sh)}
+.kpi b{display:block;font-size:28px;letter-spacing:-.03em;line-height:1.1}.kpi span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.pill{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600}.p-ok{background:var(--okb);color:var(--ok)}.p-warn{background:var(--warnb);color:var(--warn)}.p-bad{background:var(--badb);color:var(--bad)}
+.banner{border-radius:12px;padding:12px 14px;margin:14px 0;border:1px solid var(--line)}.banner.ok{background:var(--okb);color:var(--ok)}.banner.warn{background:var(--warnb);color:var(--warn)}.banner.bad{background:var(--badb);color:var(--bad)}
+.scroll{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--sh)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}th,td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}
+th{position:sticky;top:0;background:var(--panel);z-index:2;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+td.tm{position:sticky;left:0;background:var(--panel);color:var(--muted);font-variant-numeric:tabular-nums;z-index:1}td.tm.hr{color:var(--fg);font-weight:700}
+td.p{background:hsl(var(--h) 60% var(--cl));cursor:pointer;border-left:1px solid var(--line)}td.p.same{color:transparent;user-select:none}td.p:hover{filter:brightness(.95)}
+td.t{border:2px solid var(--accent);cursor:pointer;font-weight:600}td.v{color:var(--bad);font-weight:700;cursor:pointer;background:var(--badb)}td.c{color:var(--muted);background:var(--bg)}
+select,input[type=time],input[type=text],input[type=number]{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
+.tabs{display:flex;gap:6px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.tpl{cursor:pointer;text-align:left}.tpl:hover{border-color:var(--accent)}.tpl b{display:block;font-size:16px;margin-bottom:4px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+@media(max-width:780px){.shell{grid-template-columns:1fr}.nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:9}.nav .logo,.nav .sp,.nav small{display:none}.nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 8px;min-height:48px}main{padding:16px 14px 90px}}
+	.scroll table input[type=time]{width:112px}.scroll table input[type=text]{max-width:170px}.areahead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:26px 0 10px}.grule{display:grid;grid-template-columns:1fr auto 210px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.grule:last-child{border:0}
+@media(max-width:780px){.grule{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:22px}.card{padding:12px}.nav button svg{width:20px;height:20px}}
+@media print{.nav,.top .row,.noprint{display:none!important}.shell{display:block}.scroll{max-height:none;overflow:visible;border:0}main{padding:0}td.p.same{color:transparent!important}}
+
+/* ---- Bubble theme: rounded, soft and playful ---- */
+:root{--bg:#f6f1ff;--panel:#ffffff;--fg:#2b2350;--muted:#7a72a0;--line:#ece6fb;--accent:#7c5cff;--accent2:#ff7ab8;--nav:#ffffff;--ok:#0f7a55;--okb:#d8f7e8;--warn:#9a5a00;--warnb:#fff0cf;--bad:#c2255c;--badb:#ffe0ec;--cl:84%;--sat:78%;--sh:0 10px 28px rgba(124,92,255,.13),0 2px 6px rgba(124,92,255,.08);--r:26px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17132b;--panel:#241e42;--fg:#f1ecff;--muted:#a79fd0;--line:#352d5e;--accent:#a78bff;--accent2:#ff8cc6;--nav:#241e42;--ok:#6ee7b7;--okb:#12382c;--warn:#ffd27a;--warnb:#3b2d10;--bad:#ff9ec0;--badb:#431a2e;--cl:30%;--sat:55%;--sh:0 10px 28px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#17132b;--panel:#241e42;--fg:#f1ecff;--muted:#a79fd0;--line:#352d5e;--accent:#a78bff;--accent2:#ff8cc6;--nav:#241e42;--ok:#6ee7b7;--okb:#12382c;--warn:#ffd27a;--warnb:#3b2d10;--bad:#ff9ec0;--badb:#431a2e;--cl:30%;--sat:55%;--sh:0 10px 28px rgba(0,0,0,.35)}
+html,body{font:15px/1.5 ui-rounded,"SF Pro Rounded","Nunito","Quicksand","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 500px at 105% -10%,rgba(255,122,184,.18),transparent 60%),radial-gradient(800px 520px at -10% 110%,rgba(124,92,255,.16),transparent 60%),var(--bg);background-attachment:fixed}
+.shell{grid-template-columns:248px 1fr}
+.nav{background:var(--nav);color:var(--muted);margin:14px 0 14px 14px;height:calc(100vh - 28px);border-radius:32px;padding:18px 12px;box-shadow:var(--sh);gap:6px}
+.logo{color:var(--fg);font-size:20px;font-weight:800;margin:2px 8px 20px}
+.logo i{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 14px rgba(124,92,255,.35)}
+.nav button{border-radius:99px;padding:8px 14px;min-height:46px;font-weight:700;transition:transform .18s,background .18s;color:var(--muted)}
+.nav button svg{width:34px;height:34px;padding:8px;border-radius:50%;background:var(--bg);color:var(--accent);transition:background .18s,color .18s}
+.nav button:hover{background:var(--bg);transform:translateX(3px)}
+.nav button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 8px 18px rgba(124,92,255,.35)}
+.nav button.on svg{background:rgba(255,255,255,.28);color:#fff}
+.nav small{color:var(--muted)}
+main{padding:24px 30px 56px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em}h2{font-size:17px;font-weight:800;margin:30px 0 12px}
+.btn{border-radius:99px;padding:10px 20px;font-weight:800;box-shadow:0 8px 18px rgba(124,92,255,.3);transition:transform .15s,box-shadow .15s}
+.btn:hover:not(:disabled){transform:translateY(-2px) scale(1.02)}.btn:active:not(:disabled){transform:scale(.97)}
+.btn.g{background:var(--panel);color:var(--fg);border:2px solid var(--line);box-shadow:none}.btn.g:hover:not(:disabled){border-color:var(--accent)}
+.card{border:0;border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh)}
+.kpis{gap:14px}.kpi{border-radius:28px;padding:16px 20px}.kpi b{font-size:30px;font-weight:800}
+.kpis .kpi:nth-child(5n+1){background:#e9e3ff}.kpis .kpi:nth-child(5n+2){background:#ffe3f0}.kpis .kpi:nth-child(5n+3){background:#dcf6ea}.kpis .kpi:nth-child(5n+4){background:#fff0cf}.kpis .kpi:nth-child(5n+5){background:#dcf0ff}
+:root[data-theme="dark"] .kpis .kpi,:root:not([data-theme="light"]) .kpis .kpi{--kb:1}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .kpis .kpi:nth-child(n){background:var(--panel)}}
+:root[data-theme="dark"] .kpis .kpi:nth-child(n){background:var(--panel)}
+.kpi span{font-weight:700}
+.pill{padding:4px 12px;font-weight:800}
+.banner{border:0;border-radius:24px;padding:14px 20px;box-shadow:var(--sh)}
+.bar{height:12px;border-radius:99px;background:rgba(124,92,255,.16)}.bar i{border-radius:99px}
+.scroll{border:0;border-radius:var(--r);box-shadow:var(--sh);padding:6px}
+th,td{border-bottom:1px dashed var(--line)}
+th{background:var(--panel);border-bottom:0}
+select,input[type=time],input[type=text],input[type=number],textarea{border:2px solid var(--line);border-radius:99px;padding:6px 14px;min-height:40px;background:var(--panel)}
+textarea{border-radius:20px!important}
+select:focus,input:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px rgba(124,92,255,.18)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.tpl{transition:transform .18s,box-shadow .18s}.tpl:hover{transform:translateY(-4px) rotate(-.4deg);box-shadow:0 16px 34px rgba(124,92,255,.22)}
+.areahead{margin:30px 0 12px}
+/* Rotation grid: every assignment is one rounded bubble */
+table.rot{border-spacing:6px 0;border-collapse:separate;width:calc(100% - 0px)}
+table.rot th{border:0;border-radius:99px;background:var(--bg);color:var(--accent);text-align:center;padding:8px 12px;font-weight:800;position:sticky;top:0;z-index:3;box-shadow:0 6px 0 var(--panel)}
+table.rot td{border:0;padding:5px 12px;text-align:center}
+table.rot td.tm{border-radius:99px;background:var(--panel);text-align:left;font-weight:600}
+table.rot td.p{border:0;border-radius:0;font-weight:800;color:hsl(var(--h) 45% 22%);background:hsl(var(--h) var(--sat) var(--cl));border-top:3px solid var(--panel);transition:filter .15s}
+:root[data-theme="dark"] table.rot td.p{color:hsl(var(--h) 80% 90%)}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) table.rot td.p{color:hsl(var(--h) 80% 90%)}}
+table.rot td.p.s{border-radius:18px 18px 0 0}table.rot td.p.e{border-radius:0 0 18px 18px}table.rot td.p.s.e{border-radius:18px}
+table.rot td.p:hover{filter:brightness(.94) saturate(1.1)}
+table.rot td.t{border:0;border-radius:18px;background:linear-gradient(135deg,#ffe3f0,#e9e3ff);color:#4a2f8a;border-top:3px solid var(--panel)}
+table.rot td.v{border-radius:18px;border:2px dashed var(--bad);background:var(--badb);border-top:3px solid var(--panel)}
+table.rot td.c{background:transparent;color:var(--line)}
+@media(max-width:780px){.nav button{flex:1 1 0;min-width:0;padding:6px 2px!important;font-size:10.5px!important;gap:2px!important;justify-content:center;text-align:center}.nav button:hover{transform:none}.nav{margin:0;height:auto;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:30px;padding:6px 8px;box-shadow:0 12px 34px rgba(124,92,255,.3)}.nav button svg{width:30px;height:30px;padding:6px}.nav button.on{box-shadow:none}.shell{grid-template-columns:1fr}main{padding:18px 14px 110px}h1{font-size:23px}}
+input[type=text],select{max-width:100%}#ns_names,#np_id{flex:1 1 180px;min-width:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- Professional palette: navy, steel blue, one accent ---- */
+:root{--bg:#eef2f7;--panel:#ffffff;--fg:#0f1f3a;--muted:#5b6b84;--line:#dbe3ee;--accent:#1d4ed8;--accent2:#173a8f;--nav:#0b2545;--ok:#14683f;--okb:#dcf3e6;--warn:#8a5a00;--warnb:#fdf0d0;--bad:#b42339;--badb:#fde3e7;--sh:0 8px 24px rgba(11,37,69,.10),0 1px 3px rgba(11,37,69,.08);--navfg:#b9c6dc;--navicon:rgba(255,255,255,.08);--navic:#8fb0ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1424;--panel:#12223d;--fg:#e8eefb;--muted:#93a4c3;--line:#223559;--accent:#5b8cff;--accent2:#3b6df0;--nav:#0a1a33;--ok:#6fd3a0;--okb:#123628;--warn:#f2c46d;--warnb:#3a2c0e;--bad:#ff9aa8;--badb:#401a22;--sh:0 8px 24px rgba(0,0,0,.4);--navfg:#9fb2d2}}
+:root[data-theme="dark"]{--bg:#0a1424;--panel:#12223d;--fg:#e8eefb;--muted:#93a4c3;--line:#223559;--accent:#5b8cff;--accent2:#3b6df0;--nav:#0a1a33;--ok:#6fd3a0;--okb:#123628;--warn:#f2c46d;--warnb:#3a2c0e;--bad:#ff9aa8;--badb:#401a22;--sh:0 8px 24px rgba(0,0,0,.4);--navfg:#9fb2d2}
+html,body{background:radial-gradient(900px 520px at 108% -12%,rgba(29,78,216,.10),transparent 60%),var(--bg);background-attachment:fixed}
+.nav{background:var(--nav);color:var(--navfg);box-shadow:0 14px 34px rgba(11,37,69,.28)}
+.logo{color:#fff}.logo i{background:linear-gradient(135deg,#2f6bff,#173a8f);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+.nav button{color:var(--navfg)}.nav button svg{background:var(--navicon);color:var(--navic)}
+.nav button:hover{background:rgba(255,255,255,.07)}
+.nav button.on{background:var(--accent);color:#fff;box-shadow:0 8px 18px rgba(29,78,216,.4)}.nav button.on svg{background:rgba(255,255,255,.2);color:#fff}
+.nav small{color:#7f93b6}
+.btn{background:linear-gradient(135deg,#2459e6,#173a8f);color:#fff;box-shadow:0 8px 18px rgba(23,58,143,.28)}
+.btn.g{background:var(--panel);color:var(--fg);border:2px solid var(--line)}.btn.g:hover:not(:disabled){border-color:var(--accent)}
+.kpis .kpi:nth-child(n){background:var(--panel)}
+.kpi{border-left:6px solid var(--accent)}.kpi b{color:var(--fg)}
+.bar{background:rgba(29,78,216,.14)}.bar i{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(29,78,216,.18)}
+.tpl:hover{box-shadow:0 14px 30px rgba(11,37,69,.18);transform:translateY(-3px)}
+table.rot th{background:var(--bg);color:var(--accent2)}
+:root[data-theme="dark"] table.rot th,:root[data-theme="dark"] h2{color:var(--fg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) table.rot th{color:var(--fg)}}
+/* assignment colours follow the person's area, so the grid reads at a glance */
+.rl-certified{--rh:213;--rs:52%;--rl:calc(90% - var(--v,0)*5%);--rt:hsl(213 60% 18%)}
+.rl-ojti{--rh:172;--rs:42%;--rl:calc(88% - var(--v,0)*5%);--rt:hsl(172 70% 14%)}
+.rl-trainee{--rh:40;--rs:68%;--rl:calc(88% - var(--v,0)*4%);--rt:hsl(36 75% 17%)}
+.rl-os{--rh:222;--rs:58%;--rl:calc(30% - var(--v,0)*3%);--rt:#ffffff}
+.rl-certified,.rl-ojti,.rl-trainee,.rl-os{background:hsl(var(--rh) var(--rs) var(--rl))!important;color:var(--rt)!important}
+:root[data-theme="dark"] .rl-certified{--rl:calc(30% + var(--v,0)*4%);--rt:hsl(213 80% 92%)}:root[data-theme="dark"] .rl-ojti{--rl:calc(26% + var(--v,0)*4%);--rt:hsl(172 60% 90%)}:root[data-theme="dark"] .rl-trainee{--rl:calc(30% + var(--v,0)*4%);--rt:hsl(40 85% 90%)}:root[data-theme="dark"] .rl-os{--rl:calc(52% + var(--v,0)*3%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .rl-certified{--rl:calc(30% + var(--v,0)*4%);--rt:hsl(213 80% 92%)}:root:not([data-theme="light"]) .rl-ojti{--rl:calc(26% + var(--v,0)*4%);--rt:hsl(172 60% 90%)}:root:not([data-theme="light"]) .rl-trainee{--rl:calc(30% + var(--v,0)*4%);--rt:hsl(40 85% 90%)}:root:not([data-theme="light"]) .rl-os{--rl:calc(52% + var(--v,0)*3%)}}
+table.rot td.p.same:not(.rng){color:transparent!important}table.rot td.p.same,table.rot td.t.same{border-top-width:0!important}table.rot td.t{border-radius:0!important}table.rot td.t.s{border-radius:18px 18px 0 0!important}table.rot td.t.e{border-radius:0 0 18px 18px!important}table.rot td.t.s.e{border-radius:18px!important}table.rot td.t.same:not(.rng){color:transparent!important}table.rot td.p.rng{font-size:11px;font-weight:700}table.rot td.rl-certified.rng,table.rot td.rl-ojti.rng,table.rot td.rl-trainee.rng,table.rot td.rl-os.rng{color:color-mix(in srgb,var(--rt) 80%,transparent)!important}table.rot td.t.rng{color:hsl(210 30% 30%)!important}
+table.rot td.t{background:linear-gradient(90deg,hsl(172 42% 86%),hsl(40 68% 86%))!important;color:hsl(210 40% 18%)!important}
+:root[data-theme="dark"] table.rot td.t.rng{color:#dbe6ff!important}@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) table.rot td.t{background:linear-gradient(90deg,hsl(172 40% 24%),hsl(40 50% 26%))!important;color:#fff!important}:root:not([data-theme="light"]) table.rot td.t.rng{color:#dbe6ff!important}}
+:root[data-theme="dark"] table.rot td.t{background:linear-gradient(90deg,hsl(172 40% 24%),hsl(40 50% 26%))!important;color:#fff!important}
+.lenbars{display:grid;grid-template-columns:70px 1fr 40px;gap:6px 10px;align-items:center}.lenbars .bar{margin:0}
+
+.board{display:grid;gap:12px;margin:6px 0 18px}.lane{border:1.5px dashed var(--line);border-radius:18px;background:var(--panel);padding:12px 14px}.lane.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}.lane.bench{background:transparent}
+.lanehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.lanehead input[type=text]{width:120px}.lanehead input[type=time]{width:112px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;align-items:center}.chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 10px;border-radius:22px;font-weight:800;font-size:14px;cursor:grab;user-select:none;border:2px solid transparent;touch-action:manipulation}
+.chip.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}.chip.dragging{opacity:.4}
+.lanedd{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}.lanedd input[type=text]{flex:1 1 200px;min-width:0}
+.legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}.legend .chip{height:26px;min-width:0;font-size:12px;cursor:default}
+</style>
+</head>
+<body>
+<div class="shell">
+<nav class="nav"><div class="logo"><i><svg width="17" height="17" style="color:#fff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></i>RosterIQ</div>
+<button data-v="rotation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Rotation</button><button data-v="team"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5.5a3 3 0 010 5.5M18 14.5c1.8.7 3 2.5 3 5.5"/></svg>Team</button><button data-v="positions"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>Positions</button><button data-v="guidelines"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Guidelines</button><button data-v="insights"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</button><button data-v="setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Setup</button><div class="sp"></div><small id="eng"></small></nav>
+<main id="app"></main>
+</div>
+<script>const R={};
+R.reference=(function(){const module={exports:{}};const exports=module.exports;
+'use strict';
+/*
+ * RosterIQ reference rules: FAA / NATCA scheduling and fatigue provisions.
+ *
+ * IMPORTANT, read before relying on anything here:
+ *  - This is a CATALOG of provisions found in public documents, each with its source.
+ *    It is NOT legal advice and NOT a compliance determination. Nothing here means a
+ *    schedule "complies". Findings are warnings for a human to review.
+ *  - Provisions were read from the public documents through a text-extraction step
+ *    (excerpts), not by a person reading the full PDF. `confidence` says how each
+ *    one was obtained. A supervisor must confirm each against the current order or
+ *    agreement before relying on it (`status` stays 'needs-confirmation').
+ *  - Orders, notices and agreements change. `expires`/`note` flag known end dates.
+ *  - A facility's local agreement, a newer notice, or a CBA other than the 2016
+ *    book may differ. Values stay editable by the facility.
+ *
+ * Scope (honest): the generator builds ONE DAY. Rules about rest between days,
+ * consecutive days, weekly rest and overtime sets need several days of shifts, so
+ * they are checked by checkShiftPattern(), which the user feeds with shift data.
+ * Rules about notice periods, pay, or monthly currency are listed but not modelled.
+ */
+
+const SRC = {
+  CBA: '2016 NATCA CBA ("Slate Book"), https://natca.org/wp-content/uploads/2025/02/2016-NATCA-CBA-Slate.pdf',
+  MOU: 'FAA-NATCA Fatigue MOU signed 2024-07-19, https://natca.org/wp-content/uploads/2024/07/Fatigue-MOU-Final-7-19-24.pdf',
+  O2565: 'FAA Order JO 7210.3 ch.2 sec.5, https://www.faa.gov/air_traffic/publications/atpubs/foa_html/chap2_section_5.html',
+  O2566: 'FAA Order JO 7210.3 ch.2 sec.6, https://www.faa.gov/air_traffic/publications/atpubs/foa_html/chap2_section_6.html',
+  N978: 'FAA Notice JO 7210.978 (issued 2026-09-29), https://www.faa.gov/documentLibrary/media/Notice/2026-09-29_NOTICE_N_JO_7210.978_Operations_Supervisor_Fatigue_and_Coverage_Requirements-FINAL.pdf',
+  N975: 'FAA Notice JO 7210.975 Relief Periods, https://www.faa.gov/documentLibrary/media/Notice/2026-06-25_Notice_JO_7210.975_RELIEF_PERIODS_FINAL.pdf',
+  DIR: 'FAA Administrator directive 2024-04-19, https://www.faa.gov/newsroom/media/fatigue_standard_directive_4192024_signed.pdf',
+  COO: 'ATO COO memo 2024-05-03, https://www.natca.org/wp-content/uploads/2024/05/Fatigue-Memo-From-COO-to-ATO-Employees_5-3-24-final.pdf',
+};
+
+// use: 'generator' = built into the daily rotation settings; 'day-check' = checked on the finished day;
+//      'pattern-check' = checked on multi-day shift data you paste in; 'listed' = recorded, not modelled.
+// confidence: 'quoted' = wording appeared in more than one place or in a direct excerpt;
+//             'excerpt' = one extraction pass; 'headline' = seen in press/summary only.
+const CATALOG = [
+  { id: 'cba33-1', topic: 'Time on position', rule: 'Employees should not be required to spend more than 2 consecutive hours performing operational duties without a break.', value: { maxRunMin: 120 }, source: SRC.CBA + ' Art. 33 Sec. 1', use: 'generator', confidence: 'excerpt' },
+  { id: 'cba33-4', topic: 'Meal break', rule: 'Meal breaks come first. A 30-minute uninterrupted meal break in hours 4 through 6 of the shift; if not given, a pay premium applies.', value: { mealMin: 30, fromMin: 180, toMin: 360 }, source: SRC.CBA + ' Art. 33 Sec. 4; ' + SRC.O2565 + ' para 2-5-4 (meals first priority)', use: 'generator', confidence: 'excerpt' },
+  { id: 'cba33-5', topic: 'Midnight breaks', rule: 'On shifts mostly between 2330 and 0630, breaks are scheduled in the last two hours; midnight-shift recuperative breaks should be longer where possible.', value: { lastMin: 120 }, source: SRC.CBA + ' Art. 33 Sec. 5', use: 'listed', confidence: 'excerpt', note: 'Wording is ambiguous about which breaks; not enforced, shown for supervisor judgment.' },
+  { id: 'o2565-4', topic: 'Relief periods', rule: 'Breaks must be of reasonable duration and administered equitably; all qualified personnel are used for relief; watch supervisors must not condone or permit sleep in operational areas.', value: {}, source: SRC.O2565 + ' para 2-5-4; ' + SRC.O2566 + ' para 2-6-6; ' + SRC.N975, use: 'generator', confidence: 'excerpt', note: 'Equitable breaks are the "fair and equal time off" priority. No numeric length is stated in these paragraphs. Notice 7210.975 lists a cancel date of 2026-12-24; confirm whether it was folded into the Order.' },
+  { id: 'n978-a', topic: 'Supervisor continuous duty', rule: 'Operations Supervisors normally must not work more than 2 consecutive hours on operational duties without a break away from operational areas, unless operational requirements dictate otherwise.', value: { osMaxRunMin: 120 }, source: SRC.N978 + ' (new para 2-6-3(a))', use: 'generator', confidence: 'excerpt', expires: '2027-06-10', note: 'The notice lists a cancellation date of 2027-06-10. Does not apply to contract towers staffed by CICs. No break length is stated.' },
+  { id: 'n978-b', topic: 'Supervisor coverage', rule: 'Facilities must maximize supervisory coverage between 0600 and 2300 local, based on forecast traffic and staffing; En Route and consolidated TRACON facilities with one OS on midnights must maximize overlap with the evening and day shifts.', value: { from: '06:00', to: '23:00' }, source: SRC.N978 + ' (new para 2-6-3(b),(c))', use: 'listed', confidence: 'excerpt', note: 'A shift-design rule, not a position rotation rule.' },
+  { id: 'luaw', topic: 'Local control', rule: 'When conducting line up and wait (LUAW), the local control position must not be consolidated or combined with any other non-local control position.', value: {}, source: SRC.O2566 + ' para 2-6-5 / Order para 10-3-8', use: 'day-check', confidence: 'excerpt', note: 'RosterIQ flags any combined position that includes LC with a non-local position, so you can confirm LUAW is not in use then.' },
+  { id: 'rest10', topic: 'Rest between shifts', rule: 'At least 10 hours from the time work ends to the start of any shift, including shift changes, swaps, scheduled overtime, call-in and holdover.', value: { hours: 10 }, source: SRC.MOU + ' Sec. 1; ' + SRC.O2566 + ' para 2-6-7; ' + SRC.DIR, use: 'pattern-check', confidence: 'quoted' },
+  { id: 'rest12mid', topic: 'Rest around midnight shift', rule: 'At least 12 hours off preceding and following a midnight shift. A midnight shift is one where the majority of hours are worked between 2230 and 0630.', value: { hours: 12, from: '22:30', to: '06:30' }, source: SRC.MOU + ' Sec. 1; ' + SRC.O2566 + ' para 2-6-7', use: 'pattern-check', confidence: 'quoted', note: 'The 2024 directive and COO memo word the 12 hours as "preceding the start of a midshift"; the MOU says preceding and following.' },
+  { id: 'op10', topic: 'Operational hours per shift', rule: 'No more than 10 operational hours in a shift. Hours worked before a shift, operational or not, count. Work beyond 10 hours must be non-operational.', value: { hours: 10 }, source: SRC.O2566 + ' para 2-6-7; ' + SRC.COO, use: 'pattern-check', confidence: 'excerpt' },
+  { id: 'days6', topic: 'Consecutive days', rule: 'No more than 6 consecutive days; do not work more than six shifts without a regular day off.', value: { days: 6 }, source: SRC.O2565 + ' para 2-5-1; ' + SRC.O2566 + ' para 2-6-7', use: 'pattern-check', confidence: 'excerpt' },
+  { id: 'off30', topic: 'Weekly rest', rule: 'At least 30 consecutive hours off duty within each seven-day period.', value: { hours: 30, days: 7 }, source: SRC.O2566 + ' para 2-6-7', use: 'pattern-check', confidence: 'excerpt', note: 'Seen in one extraction only. Confirm against the Order before relying on it.' },
+  { id: 'mid10', topic: 'Ten-hour midnight shifts', rule: 'No more than four 10-hour midnight shifts in any six-day period; assigning more than two consecutive 10-hour midnight shifts requires a 2100 local start (non-flex).', value: { max: 4, windowDays: 6, consecutiveLimit: 2 }, source: SRC.O2566 + ' para 2-6-7; ' + SRC.COO, use: 'pattern-check', confidence: 'excerpt', note: 'Seen in one extraction only. Confirm against the Order. The 2100 start condition is listed, not checked.' },
+  { id: 'rdoot2', topic: 'Overtime on days off', rule: 'The Agency will not require overtime (scheduled or called in) on regular days off on more than two consecutive sets, unless the employee volunteers for a third.', value: { sets: 2 }, source: SRC.MOU + ' Sec. 5a', use: 'pattern-check', confidence: 'quoted' },
+  { id: 'mid12cert', topic: 'Midnight staffing', rule: 'No fewer than two fully certified and current operational personnel on the midnight shift, unless none are available.', value: { min: 2 }, source: SRC.O2566 + ' para 2-6-12', use: 'day-check', confidence: 'excerpt', note: 'Seen in one extraction only. Checked against people on shift during the midnight window.' },
+  { id: 'cba68-2', topic: 'Training debrief', rule: 'Employees shall be provided time to conduct debriefings as soon as possible following each training session.', value: {}, source: SRC.CBA + ' Art. 68 Sec. 2', use: 'generator', confidence: 'excerpt', note: 'The generator already reserves debrief time after each session (Guidelines, debrief minutes).' },
+  { id: 'cba32', topic: 'Schedule notice', rule: 'Basic watch schedule posted 1 year ahead and published at least 28 days before it starts; normally at least 7 days notice before modifying a posted schedule; shorter-notice changes may not be made to avoid overtime or premium pay.', value: {}, source: SRC.CBA + ' Art. 32 Secs. 1, 5, 6', use: 'listed', confidence: 'excerpt' },
+  { id: 'cba34', topic: 'Workday', rule: 'Basic workday is 8 consecutive hours, workweek 5 consecutive days; compressed schedules 4-10 and 5/4-9.', value: {}, source: SRC.CBA + ' Art. 34 Secs. 1, 5(c)', use: 'listed', confidence: 'excerpt' },
+  { id: 'cba38', topic: 'Overtime and holdover', rule: 'Holdover: employee notified as soon as possible before the end of the shift. Call-in on a regular day off gives the opportunity to work 8 hours. Bypassed employees receive straight-time pay for 25% of the hours missed. Overtime is distributed equitably among employees who want it.', value: {}, source: SRC.CBA + ' Art. 38; ' + SRC.O2565 + ' para 2-5-5', use: 'listed', confidence: 'excerpt', note: 'RosterIQ never authorizes overtime. Pay and bypass rules are outside scheduling.' },
+  { id: 'currency', topic: 'Position currency', rule: 'A minimum of one hour per position each calendar month is required to maintain currency; time on combined positions counts for each combined position.', value: { monthlyMin: 60 }, source: 'FAA Order JO 7210.3 ch.2 sec.3, https://www.faa.gov/air_traffic/publications/atpubs/fac/0203.html para 2-3-4/2-3-5', use: 'listed', confidence: 'excerpt', note: 'Monthly tracking is not modelled yet.' },
+  { id: 'core', topic: 'Core time (expired)', rule: 'Seven hours of core time each workday and six hours the shift before a midnight shift, for the 2025 basic watch schedule only; sunset with the 2026 schedule.', value: {}, source: SRC.MOU + ' Sec. 3', use: 'listed', confidence: 'excerpt', expires: '2026-01-01', note: 'Expired. Listed so you know it is intentionally not enforced.' },
+];
+
+const byId = (id) => CATALOG.find((r) => r.id === id);
+const num = (v) => (Number.isFinite(+v) ? +v : NaN);
+const mins = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + (m || 0); };
+const hhmm = (t) => { const x = ((Math.round(t) % 1440) + 1440) % 1440; return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+
+/* ---------- midnight shift: majority of hours between 22:30 and 06:30 ---------- */
+function minutesInNight(startMin, endMin, from = 22 * 60 + 30, to = 6 * 60 + 30) {
+  // [startMin,endMin) on an absolute minute line; the night window repeats every 1440.
+  let total = 0;
+  for (let day = -1; day <= Math.ceil(endMin / 1440) + 1; day++) {
+    const a = Math.max(startMin, day * 1440 + from), b = Math.min(endMin, (day + 1) * 1440 + to);
+    if (b > a) total += b - a;
+  }
+  return total;
+}
+function isMidnightShift(startMin, endMin) {
+  const len = endMin - startMin;
+  return len > 0 && minutesInNight(startMin, endMin) * 2 > len;
+}
+
+/* ---------- multi-day shift pattern check ----------
+ * shifts: [{ person, date:'YYYY-MM-DD', start:'HH:MM', end:'HH:MM', type?:'regular'|'overtime'|'rdo-overtime'|'holdover'|'call-in', volunteer?:bool, operationalHours?:number }]
+ * An end earlier than or equal to the start means the shift ends the next day.
+ * Returns { findings:[{rule, person, severity:'warning', text}], checked:[ids], notes:[] }.
+ * Findings are prompts for a human, never a compliance verdict.
+ */
+function dayNumber(date) { const [y, m, d] = String(date).split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+function toAbs(sh) {
+  const s = dayNumber(sh.date) * 1440 + mins(sh.start);
+  let e = dayNumber(sh.date) * 1440 + mins(sh.end);
+  if (e <= s) e += 1440;
+  return { ...sh, s, e, mid: isMidnightShift(s, e) };
+}
+function label(t) { const d = Math.floor(t / 1440), x = new Date(d * 86400000); return x.toISOString().slice(0, 10) + ' ' + hhmm(t); }
+
+function checkShiftPattern(shifts, opts = {}) {
+  const on = (id) => (opts.disabled || []).indexOf(id) < 0;
+  const findings = [], notes = [];
+  const add = (rule, person, text) => findings.push({ rule, person, severity: 'warning', text, source: byId(rule).source });
+  const byPerson = {};
+  for (const sh of shifts || []) {
+    if (!sh || !sh.person || !sh.date || !sh.start || !sh.end || !Number.isFinite(dayNumber(sh.date)) || !/^\d{1,2}:\d{2}$/.test(sh.start) || !/^\d{1,2}:\d{2}$/.test(sh.end)) { notes.push('Skipped an unreadable shift line: ' + JSON.stringify(sh)); continue; }
+    (byPerson[sh.person] = byPerson[sh.person] || []).push(toAbs(sh));
+  }
+  for (const [person, list] of Object.entries(byPerson)) {
+    list.sort((a, b) => a.s - b.s);
+    // overlapping shifts are data errors worth surfacing
+    for (let i = 1; i < list.length; i++) if (list[i].s < list[i - 1].e) notes.push(`${person}: shifts on ${list[i - 1].date} and ${list[i].date} overlap, so rest checks may be unreliable.`);
+    for (let i = 0; i < list.length; i++) {
+      const cur = list[i], len = (cur.e - cur.s) / 60;
+      const opHours = Number.isFinite(cur.operationalHours) ? cur.operationalHours : len;
+      if (on('op10') && opHours > 10) add('op10', person, `${person} on ${cur.date}: ${opHours} hours counted as operational, more than 10 (${hhmm(cur.s)}-${hhmm(cur.e)}). Work beyond 10 hours must be non-operational.`);
+      if (i > 0) {
+        const prev = list[i - 1], gap = (cur.s - prev.e) / 60;
+        if (on('rest10') && gap < 10 && cur.s >= prev.e) add('rest10', person, `${person}: only ${gap.toFixed(1)} hours off between the shift ending ${label(prev.e)} and the shift starting ${label(cur.s)} (10 required).`);
+        if (on('rest12mid') && gap < 12 && cur.s >= prev.e) {
+          if (cur.mid) add('rest12mid', person, `${person}: only ${gap.toFixed(1)} hours off before the midnight shift starting ${label(cur.s)} (12 required).`);
+          if (prev.mid) add('rest12mid', person, `${person}: only ${gap.toFixed(1)} hours off after the midnight shift that ended ${label(prev.e)} (12 required).`);
+        }
+      }
+    }
+    // consecutive calendar days worked (by shift start date)
+    if (on('days6')) {
+      const days = [...new Set(list.map((x) => Math.floor(x.s / 1440)))].sort((a, b) => a - b);
+      let run = 1;
+      for (let i = 1; i <= days.length; i++) {
+        if (i < days.length && days[i] === days[i - 1] + 1) run++;
+        else { if (run > 6) add('days6', person, `${person}: ${run} consecutive days worked ending ${new Date(days[i - 1] * 86400000).toISOString().slice(0, 10)} (6 is the limit).`); run = 1; }
+      }
+    }
+    // 30 consecutive hours off in each 7-day window, checked only over windows fully inside the data
+    if (on('off30') && list.length) {
+      const first = Math.floor(list[0].s / 1440), last = Math.floor(list[list.length - 1].s / 1440);
+      for (let d0 = first; d0 + 7 <= last + 1; d0++) {
+        const w0 = d0 * 1440, w1 = (d0 + 7) * 1440;
+        let cursor = w0, best = 0;
+        for (const sh of list) { if (sh.e <= w0) continue; if (sh.s >= w1) break; best = Math.max(best, Math.max(0, sh.s - cursor)); cursor = Math.max(cursor, sh.e); }
+        best = Math.max(best, Math.max(0, w1 - cursor));
+        if (best < 30 * 60) { add('off30', person, `${person}: longest time off in the 7 days starting ${new Date(w0 / 1440 * 86400000).toISOString().slice(0, 10)} is ${(best / 60).toFixed(1)} hours (30 consecutive hours required).`); break; }
+      }
+    }
+    // ten-hour midnight shifts: more than 4 in any 6-day window; more than 2 consecutive
+    if (on('mid10')) {
+      const tens = list.filter((x) => x.mid && Math.abs((x.e - x.s) - 600) <= 5);
+      for (let i = 0; i < tens.length; i++) {
+        const win = tens.filter((x) => x.s >= tens[i].s && x.s < tens[i].s + 6 * 1440);
+        if (win.length > 4) { add('mid10', person, `${person}: ${win.length} ten-hour midnight shifts within 6 days starting ${label(tens[i].s)} (4 is the limit).`); break; }
+      }
+      let run = 1;
+      for (let i = 1; i <= tens.length; i++) {
+        if (i < tens.length && tens[i].s - tens[i - 1].s <= 1440 + 60) run++;
+        else { if (run > 2) add('mid10', person, `${person}: ${run} consecutive ten-hour midnight shifts ending ${label(tens[i - 1].e)}. More than 2 requires a 2100 local start; confirm it.`); run = 1; }
+      }
+    }
+    // overtime on regular days off: more than two consecutive sets unless volunteered
+    if (on('rdoot2')) {
+      const ot = list.filter((x) => x.type === 'rdo-overtime');
+      const days = ot.map((x) => Math.floor(x.s / 1440));
+      // a "set" is a run of consecutive days worked on days off; consecutive sets are separated by no regular work week
+      const regDays = new Set(list.filter((x) => !x.type || x.type === 'regular').map((x) => Math.floor(x.s / 1440)));
+      let sets = 0, setStart = null, prevDay = null, volunteered = ot.some((x) => x.volunteer);
+      for (let i = 0; i < days.length; i++) {
+        if (prevDay === null || days[i] - prevDay > 1) {
+          // new set; consecutive with the last one only if no regular-work day lies between and gap is <= 7 days
+          const between = prevDay === null ? false : [...regDays].some((d) => d > prevDay && d < days[i]);
+          sets = prevDay !== null && !between && days[i] - prevDay <= 7 ? sets + 1 : 1; setStart = days[i];
+        }
+        prevDay = days[i];
+        if (sets > 2 && !volunteered) { add('rdoot2', person, `${person}: overtime on regular days off in ${sets} consecutive sets by ${new Date(days[i] * 86400000).toISOString().slice(0, 10)}. A third set requires the employee to volunteer.`); break; }
+      }
+    }
+  }
+  return { findings, checked: ['rest10', 'rest12mid', 'op10', 'days6', 'off30', 'mid10', 'rdoot2'].filter(on), notes };
+}
+
+/* ---------- single-day checks on a finished rotation ----------
+ * rotation: { rows:[{t, a:[...]}], pos:[names], people:[{id,start,end,os,quals,training}], requires?:[[quals]] }
+ * rules: { maxRun, osMaxRun }
+ */
+function checkDay(rotation, rules = {}) {
+  const findings = [];
+  const add = (rule, text) => findings.push({ rule, severity: 'warning', text, source: byId(rule).source });
+  const rows = rotation.rows || [], people = rotation.people || [], slot = rows.length > 1 ? rows[1].t - rows[0].t : 15;
+  const ids = (cell) => (Array.isArray(cell) ? cell : [cell]).filter((x) => x && x !== '—');
+  const opAt = (id, r) => rows[r].a.some((c) => ids(c).includes(id));
+  const longest = (id) => { let run = 0, best = 0, bestEnd = 0; for (let r = 0; r < rows.length; r++) { if (opAt(id, r)) { run += slot; if (run > best) { best = run; bestEnd = rows[r].t + slot; } } else run = 0; } return { best, bestEnd }; };
+  for (const p of people) {
+    const { best, bestEnd } = longest(p.id);
+    const lim = p.os ? (rules.osMaxRun ?? 120) : (rules.maxRun ?? 120);
+    if (best > lim) add(p.os ? 'n978-a' : 'cba33-1', `${p.id} works ${best} minutes in a row on positions (ending ${hhmm(bestEnd)}), longer than the ${lim}-minute reference limit.`);
+  }
+  // LUAW: combined position containing LC with a non-local position
+  const names = rotation.pos || [], req = rotation.requires || [];
+  const seen = new Set();
+  names.forEach((n, j) => { const q = (req[j] && req[j].length ? req[j] : [n]).map((x) => String(x).toUpperCase()); const hasLC = q.includes('LC'); if (hasLC && q.length > 1 && !seen.has(n)) { seen.add(n); add('luaw', `Position ${n} combines local control with ${q.filter((x) => x !== 'LC').join(' + ')}. Confirm line up and wait (LUAW) is not in use while these are combined.`); } });
+  // midnight shift staffing: two certified and current during the midnight window
+  const midnightRows = rows.filter((r) => { const x = ((r.t % 1440) + 1440) % 1440; return x >= 22 * 60 + 30 || x < 6 * 60 + 30; });
+  const certified = (p) => !p.os && p.quals && p.quals.length > 0;
+  if (midnightRows.length) {
+    const onShift = (p, t) => { const s = mins(p.start), e = mins(p.end), x = ((t % 1440) + 1440) % 1440; return e > s ? x >= s && x < e : x >= s || x < e; };
+    let worst = null;
+    for (const r of midnightRows) {
+      if (!people.some((p) => onShift(p, r.t))) continue;
+      const n = people.filter((p) => certified(p) && onShift(p, r.t)).length;
+      if (worst === null || n < worst.n) worst = { n, t: r.t };
+    }
+    if (worst && worst.n < 2) add('mid12cert', `Only ${worst.n} certified, non-supervisor ${worst.n === 1 ? 'person is' : 'people are'} on shift at ${hhmm(worst.t)} in the midnight window (reference: at least 2 unless none are available).`);
+  }
+  return { findings, checked: ['cba33-1', 'n978-a', 'luaw', 'mid12cert'] };
+}
+
+/* ---------- reference ceilings applied to generator settings ----------
+ * Returns { max, osLimit, notes } for the adapter. Never silent: every change is a note.
+ * Ceiling applies to ordinary staff; supervisors keep their configured limit only
+ * with a recorded authorization (existing rule), otherwise they are capped too.
+ */
+function applyReferenceCeilings(d) {
+  const notes = [];
+  // Opt-in: RosterIQ is used outside air traffic control too. Default on only for the HOU profile.
+  const enabled = d.referenceRules === true || (d.referenceRules !== false && d.profile === 'HOU');
+  if (!enabled) return { enabled: false, notes };
+  const ceil = byId('cba33-1').value.maxRunMin;
+  const out = { enabled: true, ceil, notes };
+  if (Number.isFinite(d.max) && d.max > ceil) { out.max = ceil; notes.push({ severity: 'approximation', text: `Longest time on one position was ${d.max} minutes; it is capped at ${ceil} minutes by the reference rule (CBA Art. 33 Sec. 1: no more than 2 consecutive hours without a break). Turn off reference ceilings in Guidelines to use your own value.` }); }
+  return out;
+}
+
+const SUMMARY = () => ({
+  use: CATALOG.reduce((a, r) => { a[r.use] = (a[r.use] || 0) + 1; return a; }, {}),
+  total: CATALOG.length,
+});
+
+module.exports = { CATALOG, SRC, byId, isMidnightShift, minutesInNight, checkShiftPattern, checkDay, applyReferenceCeilings, SUMMARY, parseShiftLines };
+
+/* Parse pasted lines: person,date,start,end[,type[,volunteer]]  (comma or tab separated; header row optional) */
+function parseShiftLines(text) {
+  const shifts = [], errors = [];
+  String(text || '').split(/\r?\n/).forEach((line, i) => {
+    const raw = line.trim(); if (!raw) return;
+    const c = raw.split(/[\t,]/).map((x) => x.trim());
+    if (/^(name|person)$/i.test(c[0])) return;
+    if (c.length < 4) { errors.push(`Line ${i + 1}: needs person, date, start, end`); return; }
+    const t = (c[4] || '').toLowerCase();
+    const type = /rdo/.test(t) ? 'rdo-overtime' : /hold/.test(t) ? 'holdover' : /call/.test(t) ? 'call-in' : /over|ot/.test(t) ? 'overtime' : 'regular';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c[1])) { errors.push(`Line ${i + 1}: date must look like 2026-12-21`); return; }
+    if (!/^\d{1,2}:\d{2}$/.test(c[2]) || !/^\d{1,2}:\d{2}$/.test(c[3])) { errors.push(`Line ${i + 1}: times must look like 06:30`); return; }
+    shifts.push({ person: c[0], date: c[1], start: c[2], end: c[3], type, volunteer: /^(y|yes|vol|volunteer|true)/i.test(c[5] || '') });
+  });
+  return { shifts, errors };
+}
+
+return module.exports;})();
+R.engine=(function(){const module={exports:{}};const exports=module.exports;
+'use strict';
+/*
+ * RosterIQ Engine v1 (new, industry-neutral).
+ *
+ * Design rules (the same ones I would give any AI building this):
+ *  1. Hard rules are enforced when a choice is made, never "fixed later".
+ *  2. Everything is deterministic: same input + same seed = same schedule.
+ *     Effort is counted in steps/restarts, never in wall-clock time.
+ *  3. Training is PLANNED FIRST and locked into the day; coverage is then
+ *     built around it (training shapes the rotation, it is not sprinkled in).
+ *  4. Each 15-minute slot is solved optimally (min-cost assignment), not greedily.
+ *  5. The result is always labelled honestly: complete / partial, and every
+ *     uncovered cell says whether a shortage is PROVEN or merely NOT FOUND.
+ *  6. An independent validator is run as a final gate. If it disagrees,
+ *     the engine says so instead of claiming success.
+ *
+ * Input model (all times "HH:MM", all durations in minutes):
+ *  {
+ *    slot: 15,
+ *    window: {start, end},                       // optional; derived if omitted
+ *    positions: [{id, requires:[...], optional:false, demand:[{from,to}]}],
+ *    people: [{id, start, end, pre, post, quals:[], training:[], canTrain:false,
+ *              os:false, maxRun, events:[{start,end,type}]}],
+ *    rules: {maxRun:90, recovery:30, minBlock:30, preferredBlock:60,
+ *            meal:{enabled:true, min:30, preferred:60, from:180, to:360, minShift:360}},
+ *    training: {enabled:true, targetMinutes:180, sessionMinutes:60,
+ *               minSessionMinutes:30, debriefMinutes:15, pairs:[{trainer,trainee,position}]}
+ *  }
+ */
+(function (root) {
+  const mins = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+  const clock = (t) => String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  const BIG = 1e9, VAC_REQUIRED = 1e7, VAC_OPTIONAL = 300, FORCE = 1e5;
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // Min-cost assignment (Hungarian). cost is n x m with n <= m. Returns column per row.
+  function hungarian(cost, n, m) {
+    const INF = 1e18, u = new Float64Array(n + 1), v = new Float64Array(m + 1);
+    const p = new Int32Array(m + 1), way = new Int32Array(m + 1);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0;
+      const minv = new Float64Array(m + 1).fill(INF), used = new Uint8Array(m + 1);
+      do {
+        used[j0] = 1; const i0 = p[j0]; let delta = INF, j1 = 0;
+        for (let j = 1; j <= m; j++) {
+          if (used[j]) continue;
+          const cur = cost[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+        for (let j = 0; j <= m; j++) {
+          if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
+        }
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const ans = new Int32Array(n).fill(-1);
+    for (let j = 1; j <= m; j++) if (p[j]) ans[p[j] - 1] = j - 1;
+    return ans;
+  }
+
+  // Maximum bipartite matching (cells -> people). adj[c] = list of person indices.
+  function maxMatching(adj, personCount) {
+    const matchP = new Int32Array(personCount).fill(-1);
+    let size = 0;
+    const tryCell = (c, seen) => {
+      for (const i of adj[c]) {
+        if (seen[i]) continue;
+        seen[i] = 1;
+        if (matchP[i] < 0 || tryCell(matchP[i], seen)) { matchP[i] = c; return true; }
+      }
+      return false;
+    };
+    for (let c = 0; c < adj.length; c++) if (tryCell(c, new Uint8Array(personCount))) size++;
+    return size;
+  }
+
+  function normalize(input) {
+    const errors = [];
+    const slot = input.slot || 15;
+    const R = Object.assign({ maxRun: 90, recovery: 30, minBlock: 30, preferredBlock: 60, pre: 0, post: 0, lengthWeight: 1 }, input.rules || {});
+    const meal = Object.assign({ enabled: true, min: 30, preferred: 60, from: 180, to: 360, minShift: 360 }, R.meal || {});
+    const tr = Object.assign({ enabled: false, targetMinutes: 180, sessionMinutes: 60, minSessionMinutes: 30, debriefMinutes: 15, pairs: [] }, input.training || {});
+    if (!Array.isArray(input.positions) || !input.positions.length) errors.push('No positions defined.');
+    if (!Array.isArray(input.people) || !input.people.length) errors.push('No people defined.');
+    if (errors.length) return { errors };
+    const ids = new Set(), pids = new Set();
+    for (const p of input.people) { if (!p.id || ids.has(p.id)) errors.push('Duplicate or empty person id: ' + p.id); ids.add(p.id); }
+    for (const q of input.positions) { if (!q.id || pids.has(q.id)) errors.push('Duplicate or empty position id: ' + q.id); pids.add(q.id); }
+    const dem = (q) => (q.demand || (input.window ? [{ from: input.window.start, to: input.window.end }] : null));
+    for (const q of input.positions) if (!dem(q)) errors.push('Position ' + q.id + ' has no demand window and no global window.');
+    for (const p of input.people) {
+      if (!Number.isFinite(mins(p.start)) || !Number.isFinite(mins(p.end)) || mins(p.end) <= mins(p.start)) errors.push('Bad shift for ' + p.id);
+    }
+    if (errors.length) return { errors };
+    const positions = input.positions.map((q) => ({ id: q.id, requires: q.requires || [q.id], optional: !!q.optional, demand: dem(q).map((d) => [mins(d.from), mins(d.to)]) }));
+    let wStart, wEnd;
+    if (input.window) { wStart = mins(input.window.start); wEnd = mins(input.window.end); }
+    else { wStart = Math.min(...positions.flatMap((q) => q.demand.map((d) => d[0]))); wEnd = Math.max(...positions.flatMap((q) => q.demand.map((d) => d[1]))); }
+    if ((wEnd - wStart) % slot || wEnd <= wStart) errors.push('Window must be a positive multiple of the slot length.');
+    const people = input.people.map((p) => ({
+      id: p.id, startM: mins(p.start), endM: mins(p.end), start: p.start, end: p.end,
+      pre: p.pre ?? R.pre, post: p.post ?? R.post, quals: p.quals || [], training: p.training || [],
+      canTrain: !!p.canTrain, trainOn: p.trainOn || null, os: !!p.os, home: Array.isArray(p.home) ? p.home : [], maxRun: p.maxRun ?? R.maxRun, recovery: p.recovery ?? R.recovery,
+      events: (p.events || []).map((e) => ({ s: mins(e.start), e: mins(e.end), type: e.type || 'Event' })),
+    }));
+    return { errors, slot, R, meal, tr, positions, people, wStart, wEnd, T: (wEnd - wStart) / slot };
+  }
+
+  function generateCore(input, options = {}) {
+    const model = normalize(input);
+    if (model.errors.length) return { status: 'invalid-input', errors: model.errors, rows: [] };
+    const { slot, R, meal, tr, positions, people, wStart, wEnd, T } = model;
+    const n = people.length, P = positions.length;
+    const S = (m) => Math.ceil(m / slot);
+    const recP = people.map((p) => S(p.recovery)), prefS = S(R.preferredBlock), minBlockS = S(R.minBlock);
+    const maxRunS = people.map((p) => Math.floor(p.maxRun / slot));
+    const stats = { restarts: 0, assignments: 0, plannerChecks: 0 };
+
+    // ---- availability and demand ------------------------------------------------
+    const avail = people.map((p) => {
+      const a = new Uint8Array(T), eventAt = new Array(T).fill(null);
+      for (let k = 0; k < T; k++) {
+        const t = wStart + k * slot;
+        a[k] = t >= p.startM + p.pre && t + slot <= p.endM - p.post ? 1 : 0;
+        for (const e of p.events) if (t < e.e && t + slot > e.s) { a[k] = 0; eventAt[k] = e.type; }
+      }
+      p.eventAt = eventAt;
+      return a;
+    });
+    const req = positions.map((q) => {
+      const r = new Uint8Array(T);
+      for (let k = 0; k < T; k++) {
+        const t = wStart + k * slot;
+        r[k] = q.demand.some((d) => t >= d[0] && t + slot <= d[1]) ? 1 : 0;
+      }
+      return r;
+    }); // req[j][k]
+    const qualOK = people.map((p) => positions.map((q) => (q.requires.every((x) => p.quals.includes(x)) ? 1 : 0)));
+    const qualCount = people.map((p, i) => qualOK[i].reduce((a, b) => a + b, 0));
+    // A combined position and one of its parts (for example "LC + GC" and "LC") are the same assignment for continuity:
+    // moving between them when a combination starts or ends is not a position change.
+    const famM = new Uint8Array(P * P);
+    for (let a = 0; a < P; a++) for (let b = 0; b < P; b++) {
+      const x = positions[a].requires, y = positions[b].requires;
+      famM[a * P + b] = a === b || (x.length > y.length && y.every((q) => x.includes(q))) || (y.length > x.length && x.every((q) => y.includes(q))) ? 1 : 0;
+    }
+    const fam = (a, b) => a >= 0 && b >= 0 && famM[a * P + b] === 1;
+
+    // ---- training plan (locks) ---------------------------------------------------
+    function emptyPlan() {
+      return {
+        role: new Uint8Array(n * T), pos: new Int16Array(n * T).fill(-1), partner: new Int16Array(n * T).fill(-1),
+        blocked: new Uint8Array(n * T), cell: new Uint8Array(P * T), sessions: [],
+      };
+    }
+    function planTraining(noTrainSlots, sessionMinutes, variant = 0) {
+      const plan = emptyPlan();
+      const report = new Map();
+      if (!tr.enabled) return { plan, report };
+      const targetS = S(tr.targetMinutes), sessS = S(sessionMinutes ?? tr.sessionMinutes), minSessS = S(tr.minSessionMinutes), debS = S(tr.debriefMinutes);
+      const posIndex = new Map(positions.map((q, j) => [q.id, j]));
+      const learners = people.map((p, i) => i).filter((i) => people[i].training.some((id) => posIndex.has(id) && !qualOK[i][posIndex.get(id)]));
+      const got = new Map(learners.map((i) => [i, 0]));
+      const lastTrainer = new Map();
+      const tally = new Map(learners.map((i) => [i, { noTrainer: 0, noOverlap: 0, duty: 0, coverage: 0, cellTaken: 0, debrief: 0, closed: 0 }]));
+      const done = new Set();
+      const canTrainerTeach = (a, j) => people[a].canTrain && !people[a].os && qualOK[a][j] && (!people[a].trainOn || !people[a].trainOn.length || people[a].trainOn.includes(positions[j].id));
+      const isFree = (i, k) => avail[i][k] && !plan.role[i * T + k] && !plan.blocked[i * T + k];
+      const chainBefore = (i, s) => { let c = 0; while (s - 1 - c >= 0 && plan.role[i * T + s - 1 - c]) c++; return c; };
+      const chainAfter = (i, e) => { let c = 0; while (e + c < T && plan.role[i * T + e + c]) c++; return c; };
+      const gapOk = (i, s, e) => { // s..e-1 is the new block; check spacing to other duty locks
+        let cb = chainBefore(i, s), p = s - cb - 1;
+        while (p >= 0 && !plan.role[i * T + p]) p--;
+        if (p >= 0 && cb === 0 && s - p - 1 < recP[i]) return false;
+        if (cb > 0 && false) return false;
+        let ca = chainAfter(i, e), q = e + ca;
+        while (q < T && !plan.role[i * T + q]) q++;
+        if (q < T && ca === 0 && q - e < recP[i]) return false;
+        return cb + (e - s) + ca <= maxRunS[i];
+      };
+      const coverageHolds = (k) => {
+        const adj = [];
+        for (let j = 0; j < P; j++) {
+          if (!req[j][k] || positions[j].optional || plan.cell[j * T + k]) continue;
+          const c = [];
+          for (let i = 0; i < n; i++) if (qualOK[i][j] && isFree(i, k)) c.push(i);
+          adj.push(c);
+        }
+        return maxMatching(adj, n) === adj.length;
+      };
+      const apply = (a, b, j, s, len) => {
+        for (let k = s; k < s + len; k++) {
+          plan.role[a * T + k] = 1; plan.role[b * T + k] = 2;
+          plan.pos[a * T + k] = j; plan.pos[b * T + k] = j; plan.partner[a * T + k] = b; plan.partner[b * T + k] = a;
+          plan.cell[j * T + k] = 1;
+        }
+        for (let k = s + len; k < s + len + debS && k < T; k++) plan.blocked[a * T + k] = 1;
+      };
+      const undo = (a, b, j, s, len) => {
+        for (let k = s; k < s + len; k++) {
+          plan.role[a * T + k] = 0; plan.role[b * T + k] = 0;
+          plan.pos[a * T + k] = -1; plan.pos[b * T + k] = -1; plan.partner[a * T + k] = -1; plan.partner[b * T + k] = -1;
+          plan.cell[j * T + k] = 0;
+        }
+        for (let k = s + len; k < s + len + debS && k < T; k++) plan.blocked[a * T + k] = 0;
+      };
+      const wanted = (b) => people[b].training.map((id) => posIndex.get(id)).filter((j) => j !== undefined && !qualOK[b][j]);
+      const explicit = (a, b, j) => (tr.pairs || []).some((x) => x.trainer === people[a].id && x.trainee === people[b].id && x.position === positions[j].id);
+
+      for (let guard = 0; guard < 400; guard++) {
+        const active = learners.filter((i) => !done.has(i) && got.get(i) < targetS)
+          .sort((x, y) => (targetS - got.get(y)) - (targetS - got.get(x)) || (variant === 2 ? y - x : x - y));
+        if (!active.length) break;
+        let progressed = false;
+        for (const b of active) {
+          const need = targetS - got.get(b);
+          const lens = [];
+          const first = Math.min(sessS, Math.max(minSessS, need));
+          for (let L = first; L >= minSessS; L--) lens.push(L);
+          const t = tally.get(b);
+          let best = null, found = 0;
+          for (const j of wanted(b)) {
+            const trainers = people.map((_, a) => a).filter((a) => a !== b && canTrainerTeach(a, j));
+            if (!trainers.length) { t.noTrainer++; continue; }
+            for (let s = 0; s < T && found < 6; s++) {
+              if (noTrainSlots && noTrainSlots.has(s)) continue;
+              if (!req[j][s]) { t.closed++; continue; }
+              if (!isFree(b, s)) { t.noOverlap++; continue; }
+              for (const a of trainers) {
+                if (!isFree(a, s)) { t.noOverlap++; continue; }
+                for (const L of lens) {
+                  stats.plannerChecks++;
+                  const e = s + L;
+                  if (e > T) continue;
+                  let ok = true;
+                  for (let k = s; k < e && ok; k++) {
+                    if (!req[j][k]) { ok = false; t.closed++; }
+                    else if (plan.cell[j * T + k]) { ok = false; t.cellTaken++; }
+                    else if (!isFree(a, k) || !isFree(b, k)) { ok = false; t.noOverlap++; }
+                  }
+                  if (!ok) continue;
+                  for (let k = e; k < e + debS; k++) if (k < T && !isFree(a, k)) { ok = false; t.debrief++; break; }
+                  if (!ok) continue;
+                  if (!gapOk(a, s, e) || !gapOk(b, s, e)) { t.duty++; continue; }
+                  apply(a, b, j, s, L);
+                  let cov = true;
+                  for (let k = s; k < Math.min(T, e + debS) && cov; k++) if (!coverageHolds(k)) cov = false;
+                  undo(a, b, j, s, L);
+                  if (!cov) { t.coverage++; continue; }
+                  const slotScore = variant === 1 ? T - s : variant === 3 ? Math.abs(s - T / 2) : s;
+                  const score = slotScore + (explicit(a, b, j) ? -200 : 0) + (lastTrainer.get(b) === a || lastTrainer.get(b) === undefined ? 0 : 30) + (L < sessS ? 20 : 0);
+                  if (!best || score < best.score) best = { a, j, s, L, score };
+                  found++;
+                  break;
+                }
+              }
+            }
+          }
+          if (!best) { done.add(b); continue; }
+          apply(best.a, b, best.j, best.s, best.L);
+          got.set(b, got.get(b) + best.L); lastTrainer.set(b, best.a); progressed = true;
+          plan.sessions.push({ trainer: people[best.a].id, trainee: people[b].id, position: positions[best.j].id, s: best.s, len: best.L, a: best.a, b, j: best.j });
+        }
+        if (!progressed) break;
+      }
+      // data-backed explanations and rigorous upper bounds
+      for (const b of learners) {
+        const js = wanted(b);
+        let ubSlots = 0;
+        for (let k = 0; k < T; k++) if (avail[b][k] && js.some((j) => req[j][k])) ubSlots++;
+        const t = tally.get(b), achieved = got.get(b) * slot, target = tr.targetMinutes;
+        let reason = 'Target achieved';
+        if (achieved < target) {
+          if (!js.some((j) => people.some((_, a) => a !== b && canTrainerTeach(a, j)))) reason = 'No eligible trainer exists for the requested position(s) (needs a qualified, trainer-authorized, non-supervisor employee).';
+          else if (js.length === 1 && (() => {
+            const j = js[0], sharing = learners.filter((x) => wanted(x).length === 1 && wanted(x)[0] === j);
+            let supply = 0;
+            for (let k = 0; k < T; k++) if (req[j][k] && sharing.some((x) => avail[x][k])) supply++;
+            if (supply * slot < sharing.length * target) { reason = 'Proven capacity limit: ' + sharing.length + ' trainees need ' + sharing.length * target + ' minutes on ' + positions[j].id + ' but only ' + supply * slot + ' minutes exist where it is open and a trainee is on shift (one trainee per position at a time).'; return true; }
+            return false;
+          })()) { /* reason set above */ }
+          else if (ubSlots * slot < target) reason = 'Proven capacity limit: only ' + ubSlots * slot + ' minutes exist where this trainee is on shift and the position is open (target ' + target + ').';
+          else if (t.coverage >= Math.max(t.noOverlap, t.duty, t.cellTaken) && t.coverage > 0) reason = 'Trainers were needed to keep required positions covered (' + t.coverage + ' placements rejected for coverage). Not proven impossible.';
+          else if (t.cellTaken >= t.noOverlap && t.cellTaken > 0) reason = 'The position was already in use by other training sessions (' + t.cellTaken + ' conflicts). Time on one position is shared among trainees.';
+          else if (t.noOverlap > 0) reason = 'No remaining time where trainee and an eligible trainer are both available (' + t.noOverlap + ' blocked placements). Not proven impossible.';
+          else reason = 'No valid placement found within the planner limits (not proven impossible).';
+        }
+        report.set(b, { id: people[b].id, targetMinutes: target, achievedMinutes: achieved, upperBoundMinutes: Math.min(ubSlots * slot, target), reason });
+      }
+      return { plan, report };
+    }
+
+    // ---- fill pass ------------------------------------------------------------------
+    function fill(plan, seed) {
+      const rnd = mulberry32(seed), jitterAmp = seed === 1 ? 0 : [40, 150, 400, 1200][seed % 4];
+      const on = new Uint8Array(n), run = new Int32Array(n), rest = new Int32Array(n).fill(1e6);
+      const blockLen = new Int32Array(n), lastPos = new Int16Array(n).fill(-1), total = new Int32Array(n);
+      const offRun = new Int32Array(n), mealBest = new Int32Array(n);
+      const chainFrom = people.map((_, i) => { const c = new Int32Array(T + 1); for (let k = T - 1; k >= 0; k--) c[k] = plan.role[i * T + k] ? c[k + 1] + 1 : 0; return c; });
+      const lw = Math.max(0.5, Math.min(3, +R.lengthWeight || 1));
+      const availRun = people.map((_, i) => { const a = new Int32Array(T + 1); for (let k = T - 1; k >= 0; k--) a[k] = avail[i][k] ? a[k + 1] + 1 : 0; return a; });
+      const nextLock = people.map((_, i) => { const nx = new Int32Array(T).fill(-1); let nxt = -1; for (let k = T - 1; k >= 0; k--) { nx[k] = nxt; if (plan.role[i * T + k]) nxt = k; } return nx; });
+      const mealNeed = S(meal.min), mealPref = S(meal.preferred);
+      const wS = people.map((p) => Math.max(0, Math.ceil((p.startM + meal.from - wStart) / slot)));
+      const wE = people.map((p) => Math.min(T, Math.floor((Math.min(p.endM, p.startM + meal.to) - wStart) / slot)));
+      const mealElig = people.map((p) => meal.enabled && p.endM - p.startM >= meal.minShift);
+      const rows = [], vacancies = [];
+      for (let k = 0; k < T; k++) {
+        const t = wStart + k * slot, a = new Array(P).fill(null), off = {};
+        const assigned = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          if (plan.role[i * T + k] === 1) { const b = plan.partner[i * T + k]; a[plan.pos[i * T + k]] = [people[i].id, people[b].id]; }
+          if (plan.role[i * T + k]) assigned[i] = 1;
+        }
+        const cells = [];
+        for (let j = 0; j < P; j++) if (!a[j] && req[j][k]) cells.push(j);
+        // candidates
+        const cand = [], forced = new Uint8Array(n), stickyPos = new Int16Array(n).fill(-1);
+        for (let i = 0; i < n; i++) {
+          if (assigned[i] || plan.blocked[i * T + k] || !avail[i][k]) continue;
+          const newRun = on[i] ? run[i] + 1 : 1;
+          if (!on[i] && rest[i] < recP[i]) continue;
+          const s = nextLock[i][k];
+          let chain = newRun;
+          if (s >= 0 && s - k - 1 < recP[i]) chain += s - k - 1 + chainFrom[i][s];
+          if (chain > maxRunS[i]) continue;
+          if (on[i] && s >= 0 && s - k < recP[i]) forced[i] = 1;
+          if (on[i] && blockLen[i] < minBlockS && lastPos[i] >= 0 && cells.some((c) => fam(lastPos[i], c))) stickyPos[i] = lastPos[i];
+          cand.push(i);
+        }
+        const R_ = cells.length;
+        if (R_) {
+          const edge = (i, j) => {
+            if (!qualOK[i][j]) return BIG;
+            if (stickyPos[i] >= 0 && !fam(stickyPos[i], j)) return BIG;
+            let c = qualCount[i] * 2 + total[i] * 4 + (jitterAmp ? rnd() * jitterAmp : 0);
+            // Home positions (for example a supervisor's CIC): strongly preferred, and other positions are used only when coverage needs it.
+            if (people[i].home.length) c += positions[j].requires.some((x) => people[i].home.includes(x)) ? -1500 : 3000;
+            if (on[i]) {
+              c += run[i] * 6;
+              if (fam(lastPos[i], j)) c += blockLen[i] < prefS ? -300 * lw : (blockLen[i] - prefS) * 25; else c += 120 * lw;
+            } else c -= Math.min(rest[i], 16) * 10;
+            // Starting an assignment that will be cut short (a locked training session, the end of the shift or an event comes first) is avoided.
+            if (!on[i] || !fam(lastPos[i], j)) {
+              const s = nextLock[i][k], room = Math.min(s >= 0 ? s - k : 1e6, availRun[i][k]);
+              if (room < minBlockS) c += 900 * lw;
+            }
+            if (mealElig[i] && k >= wS[i] && k < wE[i] && mealBest[i] < mealNeed) {
+              const remaining = wE[i] - k;
+              c += remaining <= mealNeed + 4 ? 2100 : 700;
+            } else if (mealElig[i] && k >= wS[i] && k < wE[i] && mealBest[i] < mealPref) c += 150;
+            if (forced[i]) c -= FORCE;
+            return c;
+          };
+          // shortlist the best candidates per cell to keep the matrix small
+          const keep = new Set();
+          for (const j of cells) {
+            const list = [];
+            for (const i of cand) { const c = edge(i, j); if (c < BIG) list.push([c, i]); }
+            list.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+            for (let z = 0; z < Math.min(list.length, R_ + 3); z++) keep.add(list[z][1]);
+          }
+          for (const i of cand) if (forced[i]) keep.add(i);
+          const U = [...keep].sort((x, y) => x - y);
+          const m = U.length + R_;
+          const cost = cells.map((j) => {
+            const row = new Array(m);
+            const vac = positions[j].optional ? VAC_OPTIONAL : VAC_REQUIRED;
+            for (let c = 0; c < U.length; c++) { const e = edge(U[c], j); row[c] = positions[j].optional && e < BIG ? e : e; }
+            for (let c = U.length; c < m; c++) row[c] = vac;
+            return row;
+          });
+          const pick = hungarian(cost, R_, m);
+          stats.assignments++;
+          for (let r = 0; r < R_; r++) {
+            const col = pick[r], j = cells[r];
+            if (col >= 0 && col < U.length && cost[r][col] < BIG) { a[j] = people[U[col]].id; assigned[U[col]] = 1; }
+          }
+        }
+        for (let j = 0; j < P; j++) if (!a[j]) { a[j] = '—'; if (req[j][k]) vacancies.push({ k, j, optional: positions[j].optional }); }
+        // state update + off reasons
+        const posOf = new Int16Array(n).fill(-1);
+        for (let j = 0; j < P; j++) { const x = a[j]; if (Array.isArray(x)) { posOf[people.findIndex((p) => p.id === x[0])] = j; posOf[people.findIndex((p) => p.id === x[1])] = j; } else if (x !== '—') posOf[people.findIndex((p) => p.id === x)] = j; }
+        for (let i = 0; i < n; i++) {
+          if (assigned[i]) {
+            const j = posOf[i];
+            blockLen[i] = fam(lastPos[i], j) && on[i] ? blockLen[i] + 1 : 1;
+            run[i] = on[i] ? run[i] + 1 : 1; on[i] = 1; rest[i] = 0; lastPos[i] = j; total[i]++; offRun[i] = 0; stats.assigned = (stats.assigned || 0) + 1;
+          } else {
+            on[i] = 0; run[i] = 0; blockLen[i] = 0; rest[i] = rest[i] >= 1e6 ? 1e6 : rest[i] + 1; lastPos[i] = -1;
+            if (mealElig[i] && k >= wS[i] && k < wE[i]) { offRun[i]++; if (offRun[i] > mealBest[i]) mealBest[i] = offRun[i]; } else offRun[i] = 0;
+            if (plan.blocked[i * T + k]) off[people[i].id] = 'OJT evaluation';
+            else if (avail[i][k]) off[people[i].id] = 'Break';
+            else if (people[i].eventAt[k]) off[people[i].id] = people[i].eventAt[k];
+            else off[people[i].id] = 'Unavailable';
+          }
+        }
+        rows.push({ t, a, off });
+      }
+      let mealMissing = 0;
+      for (let i = 0; i < n; i++) if (mealElig[i] && wE[i] > wS[i] && mealBest[i] < mealNeed) mealMissing++;
+      const used = Array.from(total).filter((_, i) => qualCount[i] > 0);
+      // Assignments shorter than the shortest allowed length (a combined position and its parts count as one assignment).
+      let shortCount = 0;
+      for (let i = 0; i < n; i++) {
+        let curJ = -1, len = 0;
+        const close = () => { if (curJ >= 0 && len < minBlockS) shortCount++; };
+        for (let k = 0; k < T; k++) {
+          const a = rows[k].a; let at = -1;
+          for (let j = 0; j < P; j++) { const x = a[j]; if (x === people[i].id || (Array.isArray(x) && (x[0] === people[i].id || x[1] === people[i].id))) { at = j; break; } }
+          if (at >= 0 && curJ >= 0 && fam(curJ, at)) len++;
+          else { close(); curJ = at; len = at >= 0 ? 1 : 0; }
+        }
+        close();
+      }
+      return { rows, vacancies, mealMissing, shortCount, spread: used.length ? Math.max(...used) - Math.min(...used) : 0 };
+    }
+
+    // Choosing between alternative complete attempts, in the order of the priorities:
+    // required positions covered, then fair time off (spread of time on position, in 30-minute steps), then meals,
+    // then optional positions, then fewer short assignments, then the exact fairness figure.
+    const better = (x, y) => {
+      const rx = x.vacancies.filter((v) => !v.optional).length, ry = y.vacancies.filter((v) => !v.optional).length;
+      if (rx !== ry) return rx < ry;
+      const bx = Math.floor(x.spread / 30), by = Math.floor(y.spread / 30);
+      if (bx !== by) return bx < by;
+      if (x.mealMissing !== y.mealMissing) return x.mealMissing < y.mealMissing;
+      const ox = x.vacancies.length, oy = y.vacancies.length;
+      if (ox !== oy) return ox < oy;
+      if (x.shortCount !== y.shortCount) return x.shortCount < y.shortCount;
+      return x.spread < y.spread;
+    };
+
+    function build(noTrain, noSlots) {
+      let planned;
+      if (noTrain || !tr.enabled) planned = { plan: emptyPlan(), report: new Map() };
+      else {
+        // Try the preferred session length, then shorter ones; keep the plan that is fairest
+        // (highest minimum progress across trainees), then the one with most total training.
+        const lengths = [...new Set([tr.sessionMinutes, 45, 30].filter((m) => m <= tr.sessionMinutes && m >= tr.minSessionMinutes))];
+        // Several placement styles (earliest, latest, reversed trainee order, centred) are tried on small and medium teams; the plan with the fairest and largest total training is kept.
+        const variants = n * T * P <= 60000 ? [0, 1, 2, 3] : [0];
+        const tries = lengths.flatMap((m) => variants.map((v) => [m, v]));
+        for (const [m, v] of tries) {
+          const cand = planTraining(noSlots, m, v);
+          const vals = [...cand.report.values()];
+          const minRatio = vals.length ? Math.min(...vals.map((v) => Math.min(1, v.achievedMinutes / v.targetMinutes))) : 1;
+          const totalMin = vals.reduce((x, v) => x + v.achievedMinutes, 0);
+          cand.score = [minRatio, totalMin];
+          if (!planned || minRatio > planned.score[0] + 1e-9 || (Math.abs(minRatio - planned.score[0]) < 1e-9 && totalMin > planned.score[1])) planned = cand;
+        }
+      }
+      const { plan, report } = planned;
+      let best = null;
+      const attempts = options.restarts ?? (n * T * P <= 3000 ? 120 : n * T * P <= 20000 ? 60 : n * T * P <= 200000 ? 6 : 2);
+      for (let r = 1; r <= attempts; r++) {
+        stats.restarts++;
+        const res = fill(plan, r);
+        if (!best || better(res, best)) best = res;
+        if (!best.vacancies.some((v) => !v.optional) && best.mealMissing === 0 && best.shortCount === 0) break;
+      }
+      return { plan, report, result: best };
+    }
+
+    let built = build(false, null);
+    // Training gives way only where it actually costs coverage. Vacancies that exist even with no training at all
+    // (for example a position nobody is qualified for) are not training's fault, so training is kept.
+    const reqVac = (b) => b.result.vacancies.filter((v) => !v.optional);
+    let noSlots = new Set(), trimmed = 0, baseline = null;
+    if (built.plan.sessions.length && reqVac(built).length) {
+      baseline = build(true, null);
+      const baseKeys = new Set(reqVac(baseline).map((v) => v.k + ':' + v.j));
+      while (reqVac(built).length > baseKeys.size && trimmed < 3) {
+        trimmed++;
+        for (const v of reqVac(built).filter((x) => !baseKeys.has(x.k + ':' + x.j))) for (let d = -8; d <= 8; d++) noSlots.add(v.k + d);
+        built = build(false, noSlots);
+      }
+      if (reqVac(built).length > baseKeys.size) built = baseline;
+    }
+
+    // Assignment lengths in the final rotation (a combined position and its parts count as one assignment).
+    const lengthHist = {};
+    { const rws = built.result.rows;
+      for (let i = 0; i < n; i++) {
+        let curJ = -1, len = 0;
+        const close = () => { if (curJ >= 0) lengthHist[len * slot] = (lengthHist[len * slot] || 0) + 1; };
+        for (let k = 0; k < T; k++) {
+          const a = rws[k].a; let at = -1;
+          for (let j = 0; j < P; j++) { const x = a[j]; if (x === people[i].id || (Array.isArray(x) && (x[0] === people[i].id || x[1] === people[i].id))) { at = j; break; } }
+          if (at >= 0 && curJ >= 0 && fam(curJ, at)) len++; else { close(); curJ = at; len = at >= 0 ? 1 : 0; }
+        }
+        close();
+      } }
+    // ---- assemble output ----------------------------------------------------------
+    const out = {
+      assignmentLengths: lengthHist,
+      pos: positions.map((q) => q.id), requires: positions.map((q) => q.requires), required: Array.from({ length: T }, (_, k) => positions.map((_, j) => !!req[j][k])), rows: built.result.rows,
+      people: people.map((p) => ({ id: p.id, start: p.start, end: p.end, quals: p.quals, training: p.training, trainer: p.canTrain, os: p.os, home: p.home, maxRun: p.maxRun })),
+      events: people.flatMap((p) => p.events.map((e) => ({ id: p.id, start: clock(e.s), end: clock(e.e), type: e.type }))),
+      rules: { max: R.maxRun, break: R.recovery, minBlock: R.minBlock, preferred: R.preferredBlock },
+    };
+    // uncovered cells with PROVEN vs NOT-FOUND labels
+    const uncovered = [];
+    const proven = new Map();
+    for (const v of built.result.vacancies.filter((x) => !x.optional)) {
+      if (!proven.has(v.k)) {
+        const adj = [];
+        for (let j = 0; j < P; j++) if (req[j][v.k] && !positions[j].optional) adj.push(people.map((_, i) => i).filter((i) => qualOK[i][j] && avail[i][v.k]));
+        const size = maxMatching(adj, n);
+        proven.set(v.k, { ok: size >= adj.length, size, needed: adj.length });
+      }
+      const pr = proven.get(v.k);
+      uncovered.push({
+        time: clock(wStart + v.k * slot), position: positions[v.j].id,
+        kind: pr.ok ? 'NOT_FOUND' : 'PROVEN_SHORTAGE',
+        detail: pr.ok ? 'Qualified people exist for this moment (assignment not found within limits and duty/recovery rules). Not proof of impossibility.'
+          : 'Only ' + pr.size + ' of ' + pr.needed + ' required positions can be staffed by available, qualified people at this time.',
+      });
+    }
+    let status = 'complete';
+    if (uncovered.length) status = uncovered.every((u) => u.kind === 'PROVEN_SHORTAGE') ? 'insufficient-staffing' : 'partial-not-proven';
+    const validator = options.validator || (() => { try { return require('../validator/rotation-validator.cjs').validateRotation; } catch (e) { return null; } })();
+    let validation = null;
+    if (validator) {
+      validation = validator(out, { trainingTarget: tr.targetMinutes });
+      if (validation.violations.length) status = 'internal-error';
+    }
+    const training = built.plan.sessions.map((s) => ({ trainer: s.trainer, trainee: s.trainee, position: s.position, start: clock(wStart + s.s * slot), end: clock(wStart + (s.s + s.len) * slot) }));
+    return {
+      status, ...out, uncovered,
+      training: { sessions: training, trainees: [...built.report.values()] },
+      meals: { missing: built.result.mealMissing },
+      validation: validation && { violations: validation.violations, warnings: validation.warnings.length },
+      stats,
+    };
+  }
+
+  // Home positions are a preference. If honouring them costs coverage, coverage wins and the result says so.
+  function generate(input, options = {}) {
+    const first = generateCore(input, options);
+    const hasHome = (input.people || []).some((p) => Array.isArray(p.home) && p.home.length);
+    if (!hasHome || first.status === 'complete' || first.status === 'invalid-input' || first.status === 'internal-error') return first;
+    const relaxed = generateCore({ ...input, people: input.people.map((p) => ({ ...p, home: [] })) }, options);
+    const better = (relaxed.uncovered || []).length < (first.uncovered || []).length;
+    const out = better ? relaxed : first;
+    out.homeRelaxed = better;
+    return out;
+  }
+
+  const api = { generate, hungarian, maxMatching };
+  if (typeof module !== 'undefined') module.exports = api; else root.RosterIQEngine = api;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+return module.exports;})();
+R.adapter=(function(){const module={exports:{}};const exports=module.exports;
+'use strict';
+/*
+ * Adapter: RosterIQ v0.9.x saved data  ->  engine/rosteriq-engine.cjs input.
+ *
+ * Nothing is dropped silently. Every place where the old app's behaviour is
+ * approximated or not supported is returned in `notes` (severity: 'approximation'
+ * or 'unsupported'), so the user interface can show it.
+ */
+const refRules = typeof require === 'function' ? require('./reference-rules.cjs') : (typeof R !== 'undefined' ? R.reference : null);
+const mins = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+const hhmm = (t) => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); // hours may exceed 23
+
+
+// ---------- Positions model (posDefs / combos / splits) ----------
+// posDefs: [{id, windows:[{from,to}], optional}]  blank windows = whole planning window; blank from/to = window edge
+// combos : [{parts:[ids], windows:[{from,to}]}]    during the windows the parts are staffed as ONE position needing all their qualifications
+// splits : [{parent, names:[...], windows:[{from,to}]}]  during the windows the parent is staffed as several positions
+const unionIv = (iv) => { const s = iv.filter((x) => x[1] > x[0]).sort((a, b) => a[0] - b[0]); const o = []; for (const x of s) { if (o.length && x[0] <= o[o.length - 1][1]) o[o.length - 1][1] = Math.max(o[o.length - 1][1], x[1]); else o.push([x[0], x[1]]); } return o; };
+const subIv = (a, b) => { let out = unionIv(a); for (const [bs, be] of unionIv(b)) { const n = []; for (const [s, e] of out) { if (be <= s || bs >= e) n.push([s, e]); else { if (bs > s) n.push([s, bs]); if (be < e) n.push([be, e]); } } out = n; } return out; };
+const andIv = (a, b) => { const o = []; for (const [s1, e1] of unionIv(a)) for (const [s2, e2] of unionIv(b)) { const s = Math.max(s1, s2), e = Math.min(e1, e2); if (e > s) o.push([s, e]); } return unionIv(o); };
+function windowsToIv(ws, wStart, wEnd) {
+  if (!ws || !ws.length) return [[wStart, wEnd]];
+  const out = [];
+  for (const w of ws) {
+    if (!w.from && !w.to) { out.push([wStart, wEnd]); continue; }
+    let f = w.from ? mins(w.from) : wStart, t = w.to ? mins(w.to) : wEnd;
+    if (w.from && w.to && t <= f) t += 1440;
+    if (!w.from) while (t <= wStart) t += 1440;
+    if (!w.to) while (f >= wEnd) f -= 1440;
+    for (const k of [-1440, 0, 1440]) { const s = Math.max(f + k, wStart), e = Math.min(t + k, wEnd); if (e > s) out.push([s, e]); }
+  }
+  return unionIv(out);
+}
+const ivToWin = (iv) => iv.map(([a, b]) => ({ from: hhmm(a), to: hhmm(b) }));
+const comboId = (c) => c.id || c.parts.join(' + ');
+
+// Turns older saved data (a plain list of positions, HOU cover window) into posDefs/combos/splits. Idempotent.
+function migratePositions(d) {
+  if (!d || d.posDefs) return d;
+  const ids = String(d.positions || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const defs = ids.map((id) => {
+    const c = d.dynamic && d.dynamic[id];
+    return { id, windows: c && c.windows && c.windows.length ? c.windows.map(([from, to]) => ({ from, to })) : [], optional: false };
+  });
+  const combos = [], splits = [];
+  if (d.profile === 'HOU' && d.cover && ['LC', 'GC', 'CD', 'CIC'].every((q) => ids.includes(q))) {
+    const out = [{ from: '', to: d.cover.open }, { from: d.cover.close, to: '' }];
+    combos.push({ parts: ['LC', 'GC'], windows: out.map((w) => ({ ...w })) }, { parts: ['CD', 'CIC'], windows: out.map((w) => ({ ...w })) });
+  }
+  d.posDefs = defs; d.combos = combos; d.splits = splits;
+  return d;
+}
+
+function toEngineInput(d, opts = {}) {
+  const notes = [];
+  const note = (severity, text) => notes.push({ severity, text });
+  const people = (d.people || []).filter((p) => p.active !== false);
+  const ids = d.posDefs ? d.posDefs.map((x) => x.id) : String(d.positions || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!people.length || !ids.length) return { error: 'No active people or no positions in the saved data.', notes };
+
+  // --- shifts (overnight shifts get hours beyond 23, e.g. 26:00) ---
+  const shift = (p) => { let s = mins(p.start), e = mins(p.end); if (e <= s) e += 1440; return [s, e]; };
+  const isHOU = d.profile === 'HOU';
+  const pre = (p) => { const [s, e] = shift(p); return isHOU && s === 1350 && e > 1440 ? 0 : d.pre ?? 0; };
+  const closing = (p) => isHOU && d.closing0981 === true && mins(p.end) === 1380 && mins(p.start) <= 1230 && mins(d.cover?.close || '20:30') === 1230;
+  const post = (p) => (closing(p) ? d.closingPost0983 ?? 15 : p.os ? d.osRules?.post ?? 15 : d.post ?? 0);
+  if (people.some(closing)) note('approximation', 'The closing-shift extended duty limit is not applied by the new engine.');
+
+  // --- planning window ---
+  const starts = people.map((p) => shift(p)[0] + pre(p));
+  const ends = people.map((p) => shift(p)[1] - post(p));
+  const wStart = d.dynamic?.__organization122?.start ?? Math.min(...starts);
+  let wEnd = d.planningEnd0984 ? mins(d.planningEnd0984) : Math.max(...ends);
+  if (wEnd <= wStart) wEnd += 1440;
+  const window = { start: hhmm(wStart), end: hhmm(wEnd) };
+
+  // --- positions and demand ---
+  const org = d.dynamic?.__organization122;
+  const full = [{ from: window.start, to: window.end }];
+  const toWin = (ws) => ws.map(([a, b]) => { let x = mins(a), y = mins(b); if (y <= x) y += 1440; return { from: hhmm(x), to: hhmm(y) }; });
+  let positions;
+  if (d.posDefs) {
+    const defs = d.posDefs, combos = d.combos || [], splits = d.splits || [];
+    const wS = mins(window.start), wE = mins(window.end);
+    const known = new Set(defs.map((x) => x.id));
+    const base = {};
+    for (const x of defs) base[x.id] = windowsToIv(x.windows, wS, wE);
+    const out = [];
+    const used = new Set();
+    for (const x of defs) {
+      let dem = base[x.id];
+      for (const c of combos) if (c.parts.includes(x.id)) dem = subIv(dem, windowsToIv(c.windows, wS, wE));
+      for (const s of splits) if (s.parent === x.id) dem = subIv(dem, windowsToIv(s.windows, wS, wE));
+      out.push({ id: x.id, requires: [x.id], demand: ivToWin(dem), optional: !!x.optional });
+      used.add(x.id);
+    }
+    for (const c of combos) {
+      const parts = c.parts.filter((q) => known.has(q));
+      if (parts.length < 2) { note('unsupported', 'A combined position needs at least two existing positions; "' + c.parts.join(' + ') + '" was skipped.'); continue; }
+      let dem = andIv(windowsToIv(c.windows, wS, wE), unionIv(parts.flatMap((q) => base[q])));
+      const id = comboId(c); if (used.has(id)) { note('unsupported', 'Duplicate position name "' + id + '" was skipped.'); continue; } used.add(id);
+      out.push({ id, requires: parts, demand: ivToWin(dem), optional: parts.every((q) => defs.find((x) => x.id === q).optional) });
+    }
+    for (const s of splits) {
+      if (!known.has(s.parent)) { note('unsupported', 'Split position "' + s.parent + '" does not exist and was skipped.'); continue; }
+      const dem = andIv(windowsToIv(s.windows, wS, wE), base[s.parent]);
+      s.names.forEach((nm) => { if (used.has(nm)) { note('unsupported', 'Duplicate position name "' + nm + '" was skipped.'); return; } used.add(nm); out.push({ id: nm, requires: [s.parent], demand: ivToWin(dem), optional: !!defs.find((x) => x.id === s.parent).optional }); });
+    }
+    positions = out;
+    if (positions.some((p) => !p.demand.length)) note('approximation', 'Positions with no open hours inside the planning window are not scheduled: ' + positions.filter((p) => !p.demand.length).map((p) => p.id).join(', ') + '.');
+  } else if (org) {
+    positions = ids.map((q) => {
+      const c = d.dynamic[q];
+      if (c?.optionalWindows?.length) note('unsupported', 'Optional demand windows for ' + q + ' are not scheduled by the new engine yet.');
+      return { id: q, requires: c?.requirements || [q], demand: c?.windows?.length ? toWin(c.windows) : [] };
+    });
+  } else {
+    const hou = isHOU && d.cover && ['LC', 'GC', 'CD', 'CIC'].every((q) => ids.includes(q));
+    positions = ids.map((q) => {
+      const c = d.dynamic?.[q];
+      const o = d.overrides?.[q];
+      const mode = o && o !== 'default' ? o : c ? (c.enabled ? c.mode : 'off') : 'required';
+      if (c && (mode === 'off' || mode === 'manual')) return { id: q, demand: [] };
+      let demand = c?.windows?.length ? toWin(c.windows) : full;
+      let requires = [q];
+      if (hou) {
+        const open = mins(d.cover.open), close = mins(d.cover.close);
+        const inside = { from: hhmm(open), to: hhmm(close) };
+        const outside = [{ from: window.start, to: hhmm(open) }, { from: hhmm(close), to: window.end }].filter((w) => mins(w.to) > mins(w.from));
+        if (q === 'LC' || q === 'CIC') { // combined positions outside the cover window
+          const combined = q === 'LC' ? ['LC', 'GC'] : ['CD', 'CIC'];
+          return { id: q, requires: q === 'LC' ? requires : requires, demand: [inside, ...outside], combinedOutside: combined, optional: mode === 'preferred' };
+        }
+        demand = [inside];
+      }
+      return { id: q, requires, demand, optional: mode === 'preferred' };
+    });
+    if (isHOU && positions.some((p) => p.combinedOutside)) {
+      note('approximation', 'Outside the cover window the old HOU profile merges positions (LC+GC, CD+CIC) and, after close, may switch to a staffing-dependent 3-position model. The new engine staffs the merged positions with people qualified for both.');
+      // split the combined demand: inside window requires [q]; outside requires both quals
+      const out = [];
+      for (const p of positions) {
+        if (!p.combinedOutside) { out.push(p); continue; }
+        const open = mins(d.cover.open), close = mins(d.cover.close);
+        const outsideWins = p.demand.filter((w) => mins(w.to) <= open || mins(w.from) >= close);
+        const insideWins = p.demand.filter((w) => !outsideWins.includes(w));
+        out.push({ id: p.id, requires: [p.id], demand: insideWins, optional: p.optional });
+        if (outsideWins.length) out.push({ id: p.id + '*', requires: p.combinedOutside, demand: outsideWins, optional: p.optional, alias: p.id });
+      }
+      positions = out;
+    }
+  }
+  if (!d.posDefs && positions.some((p) => !p.demand.length && !org)) note('approximation', 'Positions switched off by dynamic coverage settings have no demand in the new engine.');
+  positions = positions.filter((p) => p.demand.length);
+  if (positions.some((p) => p.alias)) note('approximation', 'Merged positions are labelled with a * (for example LC*) in the new engine output.');
+
+  // --- people ---
+  const eventsFor = (id) => (d.events || []).filter((e) => e.id === id).map((e) => ({ start: e.start, end: e.end, type: e.type || 'Event' }));
+  const ref = org || !refRules ? { enabled: false, notes: [] } : refRules.applyReferenceCeilings(d);
+  ref.notes.forEach((n) => note(n.severity, n.text));
+  const cap = (v) => (ref.enabled || isHOU ? Math.min(v, ref.ceil || 120) : v);
+  const osLimit = Number.isFinite(d.osRules?.limit) ? d.osRules.limit : d.osRules?.extendedDuty === true && [135, 150, 165, 180].includes(d.osRules.extendedMax) ? d.osRules.extendedMax : 120;
+  const dutyLimit = (p) => (org ? d.max : p.os ? osLimit : cap(d.max));
+  if (people.some((p) => p.os) && osLimit > d.max && !(d.osRules && d.osRules.authorizedBy))
+    note('approximation', 'Supervisors may work ' + osLimit + ' minutes on position, longer than the ' + d.max + '-minute guideline. Record who authorized this exception in Guidelines.');
+  // Supervisors (OS) primarily work their home position, normally CIC. Other positions are used only when coverage needs it.
+  const allQuals = [...new Set(positions.flatMap((q) => q.requires))];
+  const homeQuals = Array.isArray(d.osRules?.home) ? d.osRules.home.filter((q) => allQuals.includes(q)) : allQuals.filter((q) => String(q).trim().toUpperCase() === 'CIC');
+  if (people.some((p) => p.os) && !homeQuals.length) note('approximation', 'No home position is set for supervisors, so they are scheduled like everyone else. Choose one in Guidelines.');
+  const peopleOut = people.map((p) => {
+    const [s, e] = shift(p);
+    return {
+      id: p.id, start: hhmm(s), end: hhmm(e), pre: pre(p), post: post(p),
+      quals: p.quals || [], training: p.training || [], canTrain: !!p.trainer, trainOn: p.ojt && p.ojt.length ? p.ojt : null,
+      os: !!p.os, home: p.os ? homeQuals : [], maxRun: dutyLimit(p), recovery: p.os ? d.osRules?.rest ?? 30 : d.break, events: eventsFor(p.id),
+    };
+  });
+
+  // --- rules, meals, training ---
+  const m = d.mealRules || {};
+  const rules = {
+    maxRun: cap(d.max), recovery: d.break, minBlock: d.minBlock ?? 30, preferredBlock: d.preferred ?? 60, lengthWeight: { normal: 1, strong: 1.5, 'very strong': 2 }[d.lengthStrength] ?? 1.5,
+    meal: { enabled: true, min: m.min ?? 30, preferred: m.preferred ?? 60, from: 180, to: 360, minShift: 0 },
+  };
+  const trainingOn = d.autoOJT !== false && d.philosophy094 !== 'coverage' && peopleOut.some((p) => p.training.length);
+  const training = {
+    enabled: trainingOn, targetMinutes: Number.isFinite(d.trainingTarget) ? d.trainingTarget : 180,
+    sessionMinutes: d.trainSession ?? 60, minSessionMinutes: d.trainMin ?? 30, debriefMinutes: d.debrief ?? 15,
+    pairs: (d.priorities || []).filter((x) => x.trainer && x.trainee && x.position).map((x) => ({ trainer: x.trainer, trainee: x.trainee, position: x.position })),
+  };
+  if (d.locks || d.locked || (d.history && d.history.length)) note('unsupported', 'Locked assignments and history are not mapped yet (regeneration is a later feature).');
+  if (Object.keys(d.dynamic || {}).length && !org) note('approximation', 'Dynamic coverage windows are mapped; per-position manual overrides are honored only as on/off/optional.');
+
+  return { input: { slot: 15, window, positions, people: peopleOut, rules, training }, notes };
+}
+
+module.exports = { toEngineInput, migratePositions };
+
+return module.exports;})();
+R.validator=(function(){const module={exports:{}};const exports=module.exports;
+'use strict';
+/*
+ * RosterIQ independent rotation validator.
+ *
+ * Recomputes every check from the finished schedule data alone. It never
+ * imports app.js or the engines, so it cannot share a bug with the generator.
+ *
+ * Input  : a rotation object as produced by solve():
+ *            rows   [{t: minutes, a: [id | '—' | [trainerId, traineeId]], off: {id: reason}}]
+ *            pos    [position names, same order as row.a]
+ *            people [{id, start, end, quals, training, trainer, os}]
+ *            events [{id, start, end}]        (optional)
+ *            rules  {max, break, ...}
+ * Options: {slot=15, trainingTarget=180, longBreak=60, minBlock=30, demand}
+ *          demand(t, positionIndex) -> true when that position is required
+ *          at minute t. Without it, coverage is reported as "vacant cells",
+ *          not as a pass/fail, because required demand is an input, not
+ *          something a validator should guess.
+ *
+ * Output : {violations[], warnings[], metrics{}}   Every violation names the
+ *          person, the time and the rule so a human can verify it by hand.
+ */
+const mins = s => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };
+const clock = t => String(Math.floor(t / 60) % 24).padStart(2, '0') + String(t % 60).padStart(2, '0');
+
+function validateRotation(r, opts = {}) {
+  const slot = opts.slot || 15;
+  const target = opts.trainingTarget ?? 180;
+  const longBreak = opts.longBreak ?? 60;
+  const minBlock = opts.minBlock ?? 30;
+  const maxRun = r.rules.max;
+  const minRecovery = r.rules.break;
+  const violations = [], warnings = [];
+  const byId = new Map(r.people.map(p => [p.id, p]));
+  // A position may need several qualifications (merged positions); default is its own name.
+  const reqOf = (j) => (r.requires && r.requires[j] ? r.requires[j] : [r.pos[j]]);
+  // a combined position and one of its parts count as one continuous assignment
+  const famOf = (a, b) => { const x = reqOf(a), y = reqOf(b); return (x.length > y.length && y.every((q) => x.includes(q))) || (y.length > x.length && x.every((q) => y.includes(q))); };
+  const holds = (p, j) => (r.requires && r.requires[j] ? r.requires[j] : [r.pos[j]]).every(q => p.quals.includes(q));
+  const events = r.events || [];
+  const rows = r.rows;
+
+  // Pass 1: flatten each row into per-person assignments.
+  // role: 'solo' | 'trainer' | 'trainee'
+  const timeline = new Map(r.people.map(p => [p.id, []]));
+  const vacant = [];
+  rows.forEach((row, ri) => {
+    const seen = new Set();
+    row.a.forEach((cell, j) => {
+      const position = r.pos[j];
+      if (cell === '—' || cell == null) {
+        const needed = opts.demand ? opts.demand(row.t, j) : r.required ? r.required[ri][j] : true;
+        if (needed) vacant.push({ t: row.t, position });
+        return;
+      }
+      const entries = Array.isArray(cell)
+        ? [[cell[0], 'trainer'], [cell[1], 'trainee']]
+        : [[cell, 'solo']];
+      for (const [id, role] of entries) {
+        const p = byId.get(id);
+        if (!p) { violations.push(`Unknown person "${id}" at ${clock(row.t)} ${position}`); continue; }
+        if (seen.has(id)) violations.push(`Double-booked ${id} at ${clock(row.t)}`);
+        seen.add(id);
+        timeline.get(id).push({ t: row.t, j, position, role });
+        // Qualification rules
+        if (role === 'solo' && !holds(p, j))
+          violations.push(`Unqualified solo ${id} on ${position} at ${clock(row.t)}`);
+        if (role === 'trainer' && (!holds(p, j) || p.os))
+          violations.push(`Ineligible trainer ${id} on ${position} at ${clock(row.t)}`);
+        if (role === 'trainee' && holds(p, j))
+          warnings.push(`${id} is already qualified on ${position} but logged as trainee at ${clock(row.t)}`);
+        // Availability
+        if (row.t < mins(p.start) || row.t + slot > mins(p.end))
+          violations.push(`${id} assigned outside shift at ${clock(row.t)}`);
+        if (events.some(e => e.id === id && row.t >= mins(e.start) && row.t < mins(e.end)))
+          violations.push(`${id} assigned during an event at ${clock(row.t)}`);
+      }
+    });
+  });
+
+  // Pass 2: per-person duty runs, recovery gaps, breaks and training.
+  const metrics = { people: {}, vacantSlots: vacant.length };
+  const allBreaks = [];
+  for (const p of r.people) {
+    const tl = timeline.get(p.id);
+    const times = new Set(tl.map(x => x.t));
+    // Consecutive duty (position changes do not reset the run)
+    let run = 0, runStart = null, prev = null, maxSeen = 0, blocks = [];
+    for (const x of tl) {
+      if (prev !== null && x.t === prev + slot) run += slot; else { run = slot; runStart = x.t; }
+      maxSeen = Math.max(maxSeen, run);
+      const limit = p.maxRun ?? maxRun;
+      if (run > limit) violations.push(`${p.id} on duty ${run} min (limit ${limit}) ending ${clock(x.t + slot)}`);
+      prev = x.t;
+    }
+    // Same-position blocks for short-assignment check
+    let cur = null;
+    for (const x of tl) {
+      if (cur && cur.end === x.t && (cur.j === x.j || famOf(cur.j, x.j))) cur.end += slot;
+      else { cur = { j: x.j, start: x.t, end: x.t + slot }; blocks.push(cur); }
+    }
+    // Recovery between runs
+    const sorted = [...times].sort((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) {
+      const gap = sorted[i] - sorted[i - 1] - slot;
+      if (gap > 0 && gap < minRecovery)
+        warnings.push(`${p.id} has only ${gap} min off before returning at ${clock(sorted[i])} (recovery setting ${minRecovery})`);
+    }
+    // Recorded break runs inside the working shift
+    const breaks = [];
+    let b = null;
+    for (const row of rows) {
+      if (row.off && row.off[p.id] === 'Break') {
+        if (b && b.end === row.t) b.end += slot; else { b = { start: row.t, end: row.t + slot }; breaks.push(b); }
+      }
+    }
+    breaks.forEach(x => {
+      const len = x.end - x.start; allBreaks.push(len);
+      if (len > longBreak) warnings.push(`${p.id} on break ${len} min starting ${clock(x.start)}`);
+    });
+    // Training received
+    const trainee = tl.filter(x => x.role === 'trainee');
+    let sessions = 0, last = null;
+    trainee.forEach(x => { if (!last || last.t + slot !== x.t || last.j !== x.j) sessions++; last = x; });
+    const trained = trainee.length * slot;
+    const taught = tl.filter(x => x.role === 'trainer').length * slot;
+    const wanted = (p.training || []).length > 0;
+    if (wanted && trained < target) warnings.push(`${p.id} training ${trained}/${target} min`);
+    blocks.filter(x => x.end - x.start < minBlock).forEach(x =>
+      warnings.push(`${p.id} short assignment ${x.end - x.start} min at ${clock(x.start)}`));
+    metrics.people[p.id] = {
+      positionMinutes: tl.length * slot, longestRun: maxSeen,
+      trainingMinutes: trained, trainingSessions: sessions, taughtMinutes: taught,
+      longestBreak: breaks.reduce((m, x) => Math.max(m, x.end - x.start), 0), breaks: breaks.length
+    };
+  }
+  metrics.longestBreak = allBreaks.length ? Math.max(...allBreaks) : 0;
+  metrics.averageBreak = allBreaks.length ? allBreaks.reduce((a, b) => a + b, 0) / allBreaks.length : 0;
+  metrics.vacancies = vacant;
+  const learners = r.people.filter(p => (p.training || []).length);
+  metrics.trainingTargetMet = learners.filter(p => metrics.people[p.id].trainingMinutes >= target).length;
+  metrics.trainingLearners = learners.length;
+  return { violations, warnings, metrics };
+}
+
+module.exports = { validateRotation, mins, clock };
+
+return module.exports;})();
+R.csv=(function(){const module={exports:{}};const exports=module.exports;
+'use strict';
+/* Spreadsheet import: CSV/TSV text (or text pasted from Excel / Google Sheets) -> roster data.
+   Nothing is guessed silently: every skipped row and every warning is reported. */
+const TEMPLATE_CSV = 'Name,Start,End,Qualified for,Training for,Trainer,Supervisor\r\nAlex,07:00,15:00,Host;Grill;Expo,,yes,no\r\nBlake,07:00,15:00,Host;Expo,Grill,no,no\r\nCasey,07:00,15:00,Grill;Expo,,no,no\r\nDana,07:00,15:00,Host;Grill;Expo,,no,no\r\nEli,07:00,15:00,Host;Grill,,no,no\r\nFran,07:00,15:00,Host;Expo,,no,no\r\n';
+const ALIAS = {
+  name: ['name', 'employee', 'person', 'id', 'staff'], start: ['start', 'shift start', 'in', 'start time', 'begin'],
+  end: ['end', 'shift end', 'out', 'end time', 'finish'], quals: ['qualified for', 'qualified', 'qualifications', 'quals', 'certified', 'certifications', 'positions'],
+  training: ['training for', 'training', 'trainee', 'learning', 'in training'], trainer: ['trainer', 'can train', 'ojti', 'instructor'],
+  os: ['supervisor', 'os', 'lead', 'manager'],
+};
+function parseTable(text, delim) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim() !== ''));
+}
+function time(v) {
+  const m = /^(\d{1,2})(?::?(\d{2}))?\s*(am|pm)?$/i.exec(String(v).trim());
+  if (!m) return null;
+  let h = +m[1]; const mi = m[2] ? +m[2] : 0;
+  if (m[3]) { if (h < 1 || h > 12) return null; h = (h % 12) + (m[3].toLowerCase() === 'pm' ? 12 : 0); }
+  if (h > 23 || mi > 59) return null;
+  return String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
+}
+const yes = (v) => /^(y|yes|true|1|x|✓)$/i.test(String(v).trim());
+const list = (v) => [...new Set(String(v || '').split(/[;,\/|]+/).map((s) => s.trim()).filter(Boolean))];
+
+function parseRoster(text) {
+  const out = { people: [], positions: [], errors: [], warnings: [], delimiter: ',' };
+  text = String(text || '').replace(/^\uFEFF/, '');
+  if (!text.trim()) { out.errors.push({ row: 0, text: 'The file is empty.' }); return out; }
+  if (text.length > 2e6) { out.errors.push({ row: 0, text: 'The file is too large (limit 2 MB).' }); return out; }
+  const first = text.split(/\r?\n/)[0];
+  const count = (c) => first.split(c).length - 1;
+  out.delimiter = count('\t') > 0 ? '\t' : count(';') > count(',') ? ';' : ',';
+  const rows = parseTable(text, out.delimiter);
+  const head = rows[0].map((h) => h.trim().toLowerCase());
+  const col = {};
+  for (const [k, names] of Object.entries(ALIAS)) col[k] = head.findIndex((h) => names.includes(h));
+  for (const k of ['name', 'start', 'end', 'quals']) if (col[k] < 0) out.errors.push({ row: 1, text: 'Missing a column for "' + ALIAS[k][0] + '". Found columns: ' + rows[0].map((h) => h.trim()).join(', ') + '.' });
+  if (out.errors.length) return out;
+  const seen = new Set(), pos = [];
+  for (let r = 1; r < rows.length; r++) {
+    const c = rows[r], n = r + 1, get = (k) => (col[k] >= 0 ? (c[col[k]] || '').trim() : '');
+    const name = get('name').slice(0, 40), s = time(get('start')), e = time(get('end'));
+    if (!name) { out.errors.push({ row: n, text: 'No name. Row skipped.' }); continue; }
+    if (seen.has(name.toLowerCase())) { out.errors.push({ row: n, text: name + ' appears more than once. Row skipped.' }); continue; }
+    if (!s || !e) { out.errors.push({ row: n, text: name + ': start or end time is not a valid time (' + get('start') + ' / ' + get('end') + '). Row skipped.' }); continue; }
+    if (s === e) { out.errors.push({ row: n, text: name + ': start and end are the same. Row skipped.' }); continue; }
+    const quals = list(get('quals')), training = list(get('training')).filter((t) => !quals.includes(t));
+    if (list(get('training')).length !== training.length) out.warnings.push({ row: n, text: name + ' is listed as training for a position they are already qualified for. Ignored.' });
+    if (!quals.length && !training.length) out.warnings.push({ row: n, text: name + ' has no qualifications, so they cannot be assigned to any position.' });
+    const trainer = yes(get('trainer')), os = yes(get('os'));
+    if (trainer && os) out.warnings.push({ row: n, text: name + ' is both trainer and supervisor. Supervisors cannot conduct standard on-the-job training under the default rules.' });
+    if (trainer && !quals.length) out.warnings.push({ row: n, text: name + ' is a trainer without qualifications.' });
+    seen.add(name.toLowerCase());
+    for (const p of [...quals, ...training]) if (!pos.includes(p)) pos.push(p);
+    out.people.push({ id: name, start: s, end: e, quals, training, trainer, os, ojt: [], active: true });
+  }
+  out.positions = pos;
+  if (!out.people.length) out.errors.push({ row: 0, text: 'No usable people were found.' });
+  if (out.people.length && !out.positions.length) out.errors.push({ row: 0, text: 'No positions found: add qualifications for at least one person.' });
+  return out;
+}
+function toData(parsed, o = {}) {
+  return { positions: parsed.positions.join(','), profile: 'Generic', pre: 0, post: 0, max: o.max || 90, break: o.break || 30, preferred: 60,
+    mealRules: { min: 30, preferred: 60 }, events: [], priorities: [], people: parsed.people };
+}
+module.exports = { parseRoster, toData, TEMPLATE_CSV, time };
+
+return module.exports;})();
+</script>
+<script>
+const SAMPLE={"positions":"LC,GC,CD,CIC","profile":"HOU","cover":{"open":"13:30","close":"20:30"},"pre":15,"post":30,"max":90,"break":30,"preferred":60,"mealRules":{"min":30,"preferred":60},"events":[],"priorities":[],"osRules":{"target":85,"rest":30,"post":30},"philosophy094":"training","planningEnd0984":"22:30","people":[{"id":"Early trainee","start":"11:00","end":"19:00","quals":["GC","CD"],"training":["LC"],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Instructor A","start":"13:00","end":"21:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":true,"os":false,"ojt":["LC"],"active":true},{"id":"Controller A","start":"13:00","end":"21:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Late trainee A","start":"13:00","end":"21:00","quals":["GC","CD"],"training":["LC"],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Late trainee B","start":"13:00","end":"21:00","quals":["GC","CD"],"training":["LC"],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Instructor B","start":"14:00","end":"23:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":true,"os":false,"ojt":["LC"],"active":true},{"id":"Instructor C","start":"14:00","end":"23:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":true,"os":false,"ojt":["LC"],"active":true},{"id":"Supervisor","start":"15:00","end":"23:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":false,"os":true,"ojt":[],"active":true},{"id":"Morning relief A","start":"10:00","end":"16:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":true,"os":false,"ojt":["LC"],"active":true},{"id":"Morning relief B","start":"10:00","end":"16:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Morning relief C","start":"10:00","end":"16:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Morning relief D","start":"10:00","end":"16:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Morning relief E","start":"10:00","end":"16:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":false,"os":false,"ojt":[],"active":true},{"id":"Closing relief","start":"17:00","end":"23:00","quals":["LC","GC","CD","CIC"],"training":[],"trainer":false,"os":false,"ojt":[],"active":true}]};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clk=t=>String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0'),clone=o=>JSON.parse(JSON.stringify(o)),KEY='rosteriq-next-v1';
+const mk=(positions,rows,max=120)=>({positions,profile:'Generic',pre:0,post:0,max,break:30,preferred:60,mealRules:{min:30,preferred:60},events:[],priorities:[],
+ people:rows.map(([id,s,e,q,tr,t])=>({id,start:s,end:e,quals:q.split(','),training:tr?tr.split(','):[],trainer:!!t,os:false,ojt:[],active:true}))});
+const TPL={blank:{n:'Blank, start from scratch',d:'Your own positions and people. Rename the positions, then type names under a shift on the Team tab.',f:()=>{const d=mk('Position 1,Position 2,Position 3',[]);d.lanes=[{name:'Day',start:'06:00',end:'14:00'}];return d}},atc:{n:'Air traffic control tower',d:'Evening watch with trainers, trainees and a supervisor.',f:()=>clone(SAMPLE)},
+ rest:{n:'Restaurant',d:'Front and back of house for a busy day.',f:()=>mk('Host,Grill,Fry,Expo',[['Ana','10:00','18:00','Host,Grill,Fry,Expo',0,1],['Ben','10:00','18:00','Host,Expo'],['Cara','10:00','18:00','Grill,Fry'],['Dev','10:00','18:00','Grill,Fry,Expo'],['Eli','10:00','18:00','Host,Fry'],['Fay','10:00','18:00','Host,Expo'],['Gus','10:00','18:00','Expo','Grill']])},
+ hosp:{n:'Hospital ward',d:'Twelve-hour day shift across triage and wards.',f:()=>mk('Triage,Ward A,Ward B,Charge',[['Rivera','07:00','19:00','Triage,Ward A,Ward B,Charge',0,1],['Chen','07:00','19:00','Triage,Ward A,Ward B'],['Okafor','07:00','19:00','Ward A,Ward B,Charge'],['Patel','07:00','19:00','Triage,Ward A'],['Novak','07:00','19:00','Ward A,Ward B'],['Silva','07:00','19:00','Triage,Ward B'],['Kim','07:00','19:00','Ward A','Triage']],120)}};
+let S={pmsg:'',paste:'',imp:null,data:null,res:null,conv:null,v:null,ms:0,view:'rotation',stale:false,hist:[],fut:[],msg:''};
+try{const t=localStorage.getItem(KEY);if(t)S.data=R.adapter.migratePositions(JSON.parse(t))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.data))}catch(e){}};
+const hue=id=>Math.round(S.res.people.findIndex(p=>p.id===id)*137.5)%360;
+function gen(){const c=R.adapter.toEngineInput(clone(S.data));if(!c.input){S.msg=c.error;S.res=null;return go('setup')}
+ const t0=performance.now();S.res=R.engine.generate(c.input);S.ms=performance.now()-t0;S.conv=c;S.stale=false;S.hist=[];S.fut=[];S.msg='';check();go('rotation')}
+function check(){S.v=R.validator.validateRotation(S.res,{trainingTarget:S.conv.input.training.targetMinutes,longBreak:S.data.flagBreak??60})}
+function load(d,v){S.data=R.adapter.migratePositions(d);save();S.res=null;S.v=null;S.msg='';if(!S.data.people.length){S.view='team';return render()}gen()}
+function go(v){S.view=v;render()}
+const STAT={complete:['ok','Complete','Every required position is covered and every rule check passed.'],'insufficient-staffing':['bad','Staffing shortage','There are not enough qualified people at some times. The shortage is proven, and the rest of the rotation is valid.'],'partial-not-proven':['warn','Partial rotation','Some positions could not be filled. That is not proof it is impossible.'],'internal-error':['bad','Check failed','The independent rule check disagreed with the generator. Do not use this rotation.'],'invalid-input':['bad','Cannot generate','The roster is incomplete.']};
+function kpis(){const r=S.res,v=S.v,req=r.required.flat().filter(Boolean).length,cov=req?Math.round(100*(req-r.uncovered.length)/req):100,
+ tr=r.training.trainees,ach=tr.reduce((s,t)=>s+t.achievedMinutes,0),tg=tr.reduce((s,t)=>s+t.targetMinutes,0);
+ const k=(n,l,x='')=>`<div class="card kpi"><span>${l}</span><b>${n}</b>${x}</div>`;
+ return `<div class="kpis">${k(cov+'%','Coverage')}${k(tg?Math.round(100*ach/tg)+'%':'—','Training goal',tg?`<div class="bar"><i style="width:${Math.min(100,100*ach/tg)}%"></i></div>`:'')}${k(v.metrics.longestBreak+' min','Longest time off position')}${k(v.violations.length?`<span class="pill p-bad">${v.violations.length} conflicts</span>`:'<span class="pill p-ok">Clear</span>','Rule check')}${k(S.ms<10?'<10 ms':Math.round(S.ms)+' ms','Generated in')}</div>`}
+const rlOf=id=>{const p=S.data.people.find(x=>x.id===id);return p?role(p):'certified'};
+function variants(){const c={},v={};S.res.people.forEach(q=>{const k=rlOf(q.id);v[q.id]=(c[k]=(c[k]||0))%3;c[k]++});return v}
+function grid(){const r=S.res,V=variants(),K=r.rows.map(row=>row.a.map(x=>JSON.stringify(x)));
+ const off=r.rows.map((_,ri)=>r.pos.map((_,j)=>{let o=0;while(ri-o-1>=0&&K[ri-o-1][j]===K[ri][j])o++;return o}));
+ const len=r.rows.map((_,ri)=>r.pos.map((_,j)=>{let l=off[ri][j]+1;while(ri-off[ri][j]+l<r.rows.length&&K[ri-off[ri][j]+l][j]===K[ri][j])l++;return l}));
+ let h='<div class="scroll"><table class="rot"><tr><th>Time</th>'+r.pos.map((p,j)=>`<th>${esc(r.requires[j]&&r.requires[j].length>1?r.requires[j].join(' + '):p)}</th>`).join('')+'</tr>';
+ r.rows.forEach((row,ri)=>{h+=`<tr><td class="tm ${row.t%60===0?'hr':''}">${clk(row.t)}</td>`+row.a.map((x,j)=>{const at=`data-ri="${ri}" data-j="${j}"`;
+  if(x==='—')return r.required[ri][j]?`<td class="v" ${at}>Open</td>`:'<td class="c">·</td>';
+  const o=off[ri][j],L=len[ri][j],same=o>0,end=o===L-1,t0=row.t-o*15,rng=o===1?clk(t0)+'–'+clk(t0+L*15):'';
+  const cls=`p ${same?'same':'s'} ${end?'e':''} ${o===1?'rng':''}`,txt=same?rng:null;
+  if(Array.isArray(x))return `<td class="t ${cls}" ${at}>${same?rng:esc(x[0])+' → '+esc(x[1])}</td>`;
+  return `<td class="${cls} rl-${rlOf(x)}" ${at} style="--v:${V[x]||0}">${same?rng:esc(x)}</td>`}).join('')+'</tr>'});return h+'</table></div>'}
+function legend(){const V=variants(),by={};S.res.people.forEach(q=>{const p=S.data.people.find(x=>x.id===q.id);if(p)(by[role(p)]=by[role(p)]||[]).push(q.id)});
+ return '<div class="card noprint" style="margin:0 0 12px;padding:10px 14px">'+AREAS.filter(a=>by[a[0]]).map(a=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:3px 0"><b style="min-width:78px">${a[1]}</b>${by[a[0]].map(id=>`<span class="pill rl-${a[0]}" style="--v:${V[id]||0}">${esc(id)}</span>`).join('')}</div>`).join('')+'</div>'}
+function viewRotation(){if(!S.data)return setupHtml();if(!S.res)return '<div class="card">Generating…</div>';
+ const [c,t,m]=STAT[S.res.status]||['warn',S.res.status,''],v=S.v;
+ return kpis()+`<div class="banner ${c}"><b>${t}.</b> ${m}${S.stale?' <b>Team changed — generate again.</b>':''}</div>`+
+ (S.res.homeRelaxed?`<div class="banner warn"><b>Supervisor on an operational position.</b> ${osReport().filter(o=>o.other).map(o=>esc(o.id)+' worked '+Object.entries(o.where).map(([k,m])=>esc(k)+' for '+m+' min').join(', ')).join('; ')}. This was needed to keep every position covered.</div>`:'')+
+ (v.violations.length?`<div class="banner bad"><b>Rule conflicts after your edit</b><br>${v.violations.slice(0,6).map(esc).join('<br>')}</div>`:'')+
+ legend()+`<div class="row noprint" style="margin-bottom:10px"><button class="btn g" id="undo" ${S.hist.length?'':'disabled'}>↶ Undo</button><button class="btn g" id="redo" ${S.fut.length?'':'disabled'}>↷ Redo</button><span class="sub">Click any cell to reassign. Every change is checked instantly.</span></div>`+grid()}
+const AREAS=[['certified','Certified','Qualified to work positions independently'],['trainee','Trainees','Working toward certification on the positions listed'],['os','OS','Operations supervisors, who lead the shift'],['ojti','OJTI','On-the-job training instructors, who train and certify trainees']];
+const role=p=>p.os?'os':p.trainer?'ojti':(p.training&&p.training.length)?'trainee':'certified';
+const setRole=(p,r)=>{const all=S.data.positions.split(',').map(x=>x.trim()).filter(Boolean);p.os=r==='os';p.trainer=r==='ojti';
+ if(r==='trainee'){if(!p.training||!p.training.length)p.training=all.filter(x=>!p.quals.includes(x))}else p.training=[]};
+function teamRow(p,i){const r=role(p),inp=(f,v,x='')=>`<input type="text" data-i="${i}" data-f="${f}" value="${esc(v)}" ${x}>`;
+ return `<tr><td><input type="checkbox" data-i="${i}" data-f="active" ${p.active!==false?'checked':''}></td><td>${inp('id',p.id,'size="14"')}</td><td><select data-i="${i}" data-f="role">${AREAS.map(a=>`<option value="${a[0]}" ${a[0]===r?'selected':''}>${a[0]==='trainee'?'Trainee':a[1]}</option>`).join('')}</select></td><td><input type="time" data-i="${i}" data-f="start" value="${p.start}"></td><td><input type="time" data-i="${i}" data-f="end" value="${p.end}"></td><td>${inp('quals',p.quals.join(', '),'size="18"')}</td><td>${r==='trainee'?inp('training',(p.training||[]).join(', '),'size="10"'):'<span class="sub">—</span>'}</td><td><button class="btn g" data-del="${i}">Remove</button></td></tr>`}
+
+const initials=n=>{const w=String(n).trim().split(/[\s.\-_]+/).filter(Boolean);if(!w.length)return'?';if(w.length>1)return(w[0][0]+w[w.length-1][0]).toUpperCase();return w[0].length<=4?w[0].toUpperCase():w[0].slice(0,2).toUpperCase()};
+const laneKey=(a,b)=>a+'|'+b;
+function shiftName(st){const h=+st.split(':')[0];return h>=5&&h<11?'Day':h>=11&&h<19?'Evening':'Midnight'}
+function ensureLanes(){const d=S.data;d.lanes=d.lanes||[];const have=new Set(d.lanes.map(l=>laneKey(l.start,l.end)));
+ d.people.forEach(p=>{if(p.active===false)return;const k=laneKey(p.start,p.end);if(!have.has(k)){have.add(k);let nm=shiftName(p.start),n=2;const names=d.lanes.map(l=>l.name);const base=nm;while(names.includes(nm))nm=base+' '+n++;d.lanes.push({name:nm,start:p.start,end:p.end})}});
+ if(!d.lanes.length)d.lanes.push({name:'Day',start:'06:00',end:'14:00'});return d.lanes}
+const chipHtml=(p,i)=>`<span class="chip rl-${role(p)} ${S.selChip===i?'sel':''}" draggable="true" data-chip="${i}" title="${esc(p.id)} · ${esc(p.os?'OS':p.trainer?'OJTI':(p.training&&p.training.length)?'Trainee':'Certified')}" tabindex="0">${esc(initials(p.id))}</span>`;
+function boardHtml(){const d=S.data,lanes=ensureLanes(),ps=d.people;
+ const inLane=l=>ps.map((p,i)=>[p,i]).filter(([p])=>p.active!==false&&p.start===l.start&&p.end===l.end);
+ const bench=ps.map((p,i)=>[p,i]).filter(([p])=>p.active===false);
+ const sel=S.selChip!=null&&ps[S.selChip];
+ const laneHtml=(l,li)=>{const m=inLane(l);return `<div class="lane" data-lane="${li}"><div class="lanehead"><input type="text" data-lf="name" data-li="${li}" value="${esc(l.name)}" aria-label="Shift name"><input type="time" data-lf="start" data-li="${li}" value="${l.start}" aria-label="Start"><span class="sub">to</span><input type="time" data-lf="end" data-li="${li}" value="${l.end}" aria-label="End"><span class="pill p-ok">${m.length}</span>${sel?`<button class="btn" data-place="${li}">Place ${esc(initials(sel.id))} here</button>`:''}${m.length?'':`<button class="btn g" data-lanedel="${li}">Remove shift</button>`}</div><div class="chips">${m.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drop people here</span>'}</div><div class="lanedd"><input type="text" data-lanetext="${li}" placeholder="Type names or initials, separated by commas: AB, CD, Rivera" aria-label="Add people to ${esc(l.name)}"><select data-lanerole="${li}"><option value="certified">Certified</option><option value="trainee">Trainee</option><option value="ojti">OJTI</option><option value="os">OS</option></select><button class="btn" data-laneadd="${li}">Add</button></div></div>`};
+ return `<h2>Shifts</h2><p class="sub noprint">Drag initials onto a shift, or tap a person and then tap “Place here”. You can also type names under each shift. Hours come from the shift, so you set them once.</p>`+
+ `<div class="legend noprint"><span class="sub">Colors:</span><span class="chip rl-certified">Certified</span><span class="chip rl-trainee">Trainee</span><span class="chip rl-ojti">OJTI</span><span class="chip rl-os">OS</span></div>`+
+ `<div class="board">${lanes.map(laneHtml).join('')}<div class="lane bench" data-lane="bench"><div class="lanehead"><b>Not working today</b><span class="pill">${bench.length}</span>${sel&&sel.active!==false?'<button class="btn g" data-place="bench">Move '+esc(initials(sel.id))+' here</button>':''}</div><div class="chips">${bench.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drag people here to leave them off today’s rotation</span>'}</div></div></div>`+
+ `<div class="row noprint"><button class="btn g" id="lane_add">+ Add a shift</button><button class="btn g" id="clear_all">Remove everyone</button><button class="btn" id="regen2">Generate rotation</button></div>`}
+function placePerson(i,target){const d=S.data,p=d.people[i];if(!p)return;if(target==='bench')p.active=false;else{const l=d.lanes[+target];if(!l)return;p.start=l.start;p.end=l.end;p.active=true}S.stale=true;save()}
+function laneAddText(li,txt,rl){const d=S.data,l=d.lanes[li],all=d.positions.split(',').map(x=>x.trim()).filter(Boolean);
+ const names=String(txt).split(/[,;\n]+/).map(cleanName).filter(Boolean);let added=0,moved=0;
+ names.forEach(nm=>{const ex=d.people.findIndex(p=>p.id.toLowerCase()===nm.toLowerCase());
+  if(ex>=0){placePerson(ex,li);moved++;return}
+  const p={id:nm,start:l.start,end:l.end,quals:rl==='trainee'?[]:all.slice(),training:[],trainer:false,os:false,ojt:[],active:true};setRole(p,rl);d.people.push(p);added++});
+ S.stale=true;save();S.boardMsg=`${added} added${moved?`, ${moved} moved`:''} to ${l.name}.`}
+function viewTeam(){if(!S.data)return setupHtml();const ps=S.data.people;
+ return boardHtml()+(S.boardMsg?`<div class="pill p-ok" style="margin:4px 0">${esc(S.boardMsg)}</div>`:'')+`<h2 style="margin-top:20px">People and qualifications</h2><p class="sub noprint">Change a person’s area with the Role menu. Then press Generate rotation.${S.stale?' <b class="warn">Team changed — generate again.</b>':''}</p>`+
+ AREAS.map(([k,n,d])=>{const rows=ps.map((p,i)=>[p,i]).filter(([p])=>role(p)===k);
+  return `<div class="areahead"><div><h2 style="margin:0">${n} <span class="pill p-ok">${rows.length}</span></h2><div class="sub">${d}</div></div><button class="btn g noprint" data-add="${k}">+ Add</button></div>`+
+  (rows.length?`<div class="scroll" style="max-height:none"><table><tr><th>On</th><th>Name</th><th>Role</th><th>Start</th><th>End</th><th>Qualified for</th><th>Training for</th><th></th></tr>${rows.map(([p,i])=>teamRow(p,i)).join('')}</table></div>`:'<div class="card sub">No one in this area yet.</div>')}).join('')+
+ `<div class="row" style="margin-top:16px"><button class="btn" id="regen">Generate rotation</button></div>`}
+const G=[['Duty and breaks',[
+ ['max','Longest time on one position','min','The most time anyone may work on positions without a break. Hard limit.',90,30,240,15],
+ ['break','Minimum break','min','Time off required before someone may return to a position. Hard limit.',30,15,120,15],
+ ['preferred','Preferred assignment length','min','The generator tries to relieve people around this time. A preference, not a limit.',60,15,120,15],
+ ['minBlock','Shortest assignment','min','The generator avoids moving someone before this. Hard when staffing allows.',30,15,120,15],
+ ['flagBreak','Flag breaks longer than','min','Breaks over this length are listed in Insights with their length. Reporting only.',60,15,240,15],
+ ['pre','Time before shift when no one is assigned','min','Settling-in time at the start of each shift.',0,0,60,5],
+ ['post','Time at end of shift when no one is assigned','min','Wrap-up time at the end of each shift.',0,0,60,5]]],
+ ['Meals',[
+ ['mealRules.min','Shortest meal break','min','Each person should get at least this much continuous time off in the middle of the shift. Coverage is never given up for it; a missed meal is reported.',30,15,120,15],
+ ['mealRules.preferred','Preferred meal break','min','Used when staffing allows.',60,15,120,15]]],
+ ['Training',[
+ ['trainingTarget','Daily training goal per trainee','min','The generator plans training first, then builds coverage around it.',180,0,480,15],
+ ['trainSession','Preferred training session','min','Longer sessions are used when time is plentiful.',60,15,180,15],
+ ['trainMin','Shortest training session','min','Shorter sessions are used to share limited time fairly between trainees.',30,15,120,15],
+ ['debrief','Instructor documentation time after each session','min','The instructor is kept off position for this long after each session.',15,0,60,5]]],
+ ['Supervisors (OS)',[
+ ['osRules.limit','Supervisor time on one position','min','Set this longer than the standard limit only as a documented exception.',120,30,240,15]]]];
+const getv=(o,k)=>k.split('.').reduce((a,x)=>a&&a[x],o),setv=(o,k,v)=>{const a=k.split('.');let t=o;for(const x of a.slice(0,-1))t=t[x]=t[x]||{};t[a.at(-1)]=v};
+
+const posQuals=()=>(S.data.posDefs||[]).map(x=>x.id);
+const osHome=()=>{const o=S.data.osRules||{};return Array.isArray(o.home)?o.home:posQuals().filter(q=>q.trim().toUpperCase()==='CIC')};
+function homeRule(){const h=osHome();return `<div class="grule"><div><b>Supervisors primarily work</b><div class="sub">Supervisors are placed on these positions first, for example CIC. They are used on other positions only when no one else can cover, and the rotation tells you when that happens.</div></div><div class="row" style="grid-column:2/4">${posQuals().map(q=>`<label class="pill" style="background:var(--bg);cursor:pointer"><input type="checkbox" data-oshome value="${esc(q)}" ${h.includes(q)?'checked':''}> ${esc(q)}</label>`).join('')}</div></div>`}
+function osReport(){const r=S.res;if(!r)return [];const out=[];
+ r.people.filter(p=>p.os).forEach(p=>{let home=0,other=0;const where={};r.rows.forEach(row=>{row.a.forEach((x,j)=>{if(x===p.id){const isHome=(p.home||[]).length?(r.requires[j]||[]).some(q=>p.home.includes(q)):true;if(isHome)home+=15;else{other+=15;where[r.pos[j]]=(where[r.pos[j]]||0)+15}}})});out.push({id:p.id,home,other,where,homeNames:p.home||[]})});return out}
+
+function lengthRule(){const v=S.data.lengthStrength||'strong';return `<div class="grule"><div><b>How firmly to hold the preferred assignment length</b><div class="sub">Higher settings avoid short and odd-length assignments more strongly. Required positions, training and meals still come first.</div></div><div class="row" style="grid-column:2/4"><select data-lens>${[['normal','Normal'],['strong','Strong'],['very strong','Very strong']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select></div></div>`}
+
+const REFUSE={generator:['Built into the generator','p-ok'],'day-check':['Checked on today\u2019s rotation','p-ok'],'pattern-check':['Checked on shift data you paste','p-warn'],listed:['Listed only, not enforced','']};
+function refSection(){const RR=R.reference,on=S.data.referenceRules===true||(S.data.referenceRules!==false&&S.data.profile==='HOU');
+ const day=S.res&&S.res.rows?RR.checkDay({rows:S.res.rows,pos:S.res.pos,requires:S.res.requires,people:S.res.people},{maxRun:S.conv&&S.conv.input.rules.maxRun,osMaxRun:S.data.osRules&&S.data.osRules.limit}):null;
+ const o=S.refOut;
+ const grp=['generator','day-check','pattern-check','listed'].map(u=>{const items=RR.CATALOG.filter(r=>r.use===u);return `<h3 style="margin:14px 0 6px">${REFUSE[u][0]} <span class="sub">(${items.length})</span></h3>`+items.map(r=>`<div class="card" style="margin-bottom:8px"><b>${esc(r.topic)}</b> <span class="pill">${r.confidence==='quoted'?'seen in more than one place':r.confidence==='excerpt'?'read from an excerpt, confirm':'summary only, confirm'}</span>${r.expires?` <span class="pill p-warn">ends ${esc(r.expires)}</span>`:''}<div class="sub" style="margin-top:4px">${esc(r.rule)}</div>${r.note?`<div class="sub" style="margin-top:4px"><i>${esc(r.note)}</i></div>`:''}<div class="sub" style="margin-top:4px;word-break:break-word">Source: ${esc(r.source)}</div></div>`).join('')}).join('');
+ return `<h2>FAA and NATCA reference rules</h2><div class="banner warn"><b>Read this first.</b> These are provisions found in public documents, with their sources. They were read from document excerpts, not reviewed line by line by a person, and orders and agreements change. RosterIQ does not decide whether a schedule complies. Confirm each rule against your current Order, agreement and local procedures, and keep the Source boxes above filled in.</div>`+
+ `<div class="card" style="margin-top:10px"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-refrules ${on?'checked':''}><span><b>Apply reference ceilings in the generator</b><div class="sub">Caps the longest time on one position at 120 minutes (CBA Article 33 Section 1). When it changes your number, the change is listed under notes. Leave off for non-aviation workplaces.</div></span></label></div>`+
+ (day?`<div class="card" style="margin-top:10px"><b>Check of today\u2019s rotation</b> ${day.findings.length?`<span class="pill p-warn">${day.findings.length} to review</span>`:'<span class="pill p-ok">nothing flagged</span>'}<div class="sub">Looked at: time on position, combined local control, midnight staffing. "Nothing flagged" is not a finding of compliance.</div>${day.findings.map(f=>`<div class="warn" style="margin-top:6px">${esc(f.text)}</div>`).join('')}</div>`:'')+
+ `<div class="card" style="margin-top:10px"><b>Check a shift pattern</b><div class="sub">Rest between shifts, midnight shifts, 10 operational hours, 6 consecutive days, 30 hours off, overtime on days off. These need several days, so paste them here: <b>person, date, start, end, type</b> (type optional: overtime, rdo, holdover, call-in). Example: <code>Rivera,2026-12-21,23:00,07:00</code>. Stays on this device.</div><textarea id="refpaste" rows="5" style="width:100%;margin-top:8px;font:12px monospace;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="person,date,start,end,type">${esc(S.refText||'')}</textarea><div class="row" style="margin-top:8px"><button class="btn g" id="refcheck">Check pattern</button></div>`+
+ (o?`<div style="margin-top:8px">${o.errors.map(e=>`<div class="bad">${esc(e)}</div>`).join('')}${o.res.notes.map(e=>`<div class="warn">${esc(e)}</div>`).join('')}${o.res.findings.length?o.res.findings.map(f=>`<div class="warn" style="margin-top:6px">${esc(f.text)}</div>`).join(''):`<div class="p-ok pill" style="margin-top:6px">nothing flagged in ${o.count} shift${o.count===1?'':'s'}</div>`}<div class="sub" style="margin-top:6px">Checked: ${o.res.checked.join(', ')}. Not a finding of compliance.</div></div>`:'')+`</div>`+grp}
+function viewGuidelines(){if(!S.data)return setupHtml();const d=S.data,src=d.sources||{},exc=(getv(d,'osRules.limit')??120)>(d.max??90);
+ return `<div class="banner warn"><b>Informational note.</b> These values are starting points you choose. RosterIQ does not verify them against any regulation, contract or policy. Use the Source box to record where each one comes from.</div>`+
+ `<div class="card" style="margin-bottom:12px"><b>Priorities, in order</b><ol class="sub" style="margin:6px 0 0 18px"><li><b>Hard limits, never broken:</b> qualifications, longest time on one position, minimum break, shift hours</li><li><b>Staff every required position</b> (for example LC, GC, CD, CIC)</li><li><b>Training:</b> planned right after required coverage and given up only where it would leave a required position open</li><li><b>Fair and equal time off</b> between people</li><li><b>Meal break</b> between the 4th and 6th hour of the shift</li><li><b>Assignment lengths:</b> preferred length held, short assignments avoided</li><li><b>Lowest-priority positions</b> (for example HC) staffed only with people who are free</li></ol><span class="sub">A lower item never overrides a higher one. Items 4 to 6 are judged when the generator compares its attempts and when it places each person, so they are held firmly but not as absolute rules.</span></div>`+
+ G.map(([n,items])=>`<h2>${n}</h2><div class="card">`+(n==='Duty and breaks'?lengthRule():'')+items.map(([k,l,u,h,def,mn,mx,st])=>`<div class="grule"><div><b>${l}</b><div class="sub">${h}</div></div><div class="row"><input type="number" data-g="${k}" value="${getv(d,k)??def}" min="${mn}" max="${mx}" step="${st}" style="width:84px"> <span class="sub">${u}</span></div><input type="text" data-src="${k}" value="${esc(src[k]||'')}" placeholder="Source (e.g. MOU section 4)" size="24"></div>`).join('')+
+  (n.startsWith('Supervisors')?homeRule():'')+
+  (n.startsWith('Supervisors')?`<div class="grule"><div><b>Exception authorized by</b><div class="sub">${exc?'<span class="warn">Required when the supervisor limit is longer than the standard limit.</span>':'Optional when there is no exception.'}</div></div><input type="text" data-g="osRules.authorizedBy" value="${esc(getv(d,'osRules.authorizedBy')||'')}" placeholder="Name, role and date" size="24"><span></span></div>`:'')+'</div>').join('')+
+ `<div class="row" style="margin-top:16px"><button class="btn" id="regen">Apply and generate rotation</button><button class="btn g" id="gdefaults">Reset to defaults</button>${S.stale?'<b class="warn">Guidelines changed — generate again.</b>':''}</div>`+refSection()}
+function viewInsights(){if(!S.res)return '<div class="card">Generate a rotation first.</div>';const r=S.res;
+ let h='<h2>Training</h2>'+(r.training.trainees.length?'<div class="grid2">'+r.training.trainees.map(t=>`<div class="card"><b>${esc(t.id)}</b> <span class="pill ${t.achievedMinutes>=t.targetMinutes?'p-ok':'p-warn'}">${t.achievedMinutes} / ${t.targetMinutes} min</span><div class="bar"><i style="width:${Math.min(100,100*t.achievedMinutes/t.targetMinutes)}%"></i></div><p class="sub">${esc(t.reason)}</p></div>`).join('')+'</div>':'<div class="card sub">No trainees in this roster.</div>');
+ {const H=S.res.assignmentLengths||{},ks=Object.keys(H).map(Number).sort((a,b)=>a-b),tot=ks.reduce((s,k)=>s+H[k],0),mb=S.conv.input.rules.minBlock,shortN=ks.filter(k=>k<mb).reduce((s,k)=>s+H[k],0);
+  if(tot)h+=`<h2>Assignment lengths</h2><div class="card"><p class="sub" style="margin-top:0">${tot} assignments. ${shortN?`<b class="warn">${shortN} shorter than the ${mb}-minute shortest assignment</b>, which happens only when staffing leaves no better option.`:`None is shorter than the ${mb}-minute shortest assignment.`} A combined position and its parts count as one assignment.</p><div class="lenbars">${ks.map(k=>`<span>${k} min</span><div class="bar"><i style="width:${Math.round(100*H[k]/Math.max(...ks.map(x=>H[x])))}%"></i></div><b>${H[k]}</b>`).join('')}</div></div>`}
+ const os=osReport();if(os.length)h+='<h2>Supervisors</h2><div class="grid2">'+os.map(o=>`<div class="card"><b>${esc(o.id)}</b> <span class="pill ${o.other?'p-warn':'p-ok'}">${o.homeNames.length?o.home+' min on '+esc(o.homeNames.join(' / ')):'No home position set'}</span><p class="sub">${o.other?'Also covered '+Object.entries(o.where).map(([k,m])=>esc(k)+' for '+m+' min').join(', ')+' because no one else could.':'Stayed off operational positions.'}</p></div>`).join('')+'</div>';
+ h+='<h2>Coverage gaps</h2>'+(r.uncovered.length?r.uncovered.slice(0,40).map(u=>`<div class="card" style="margin-bottom:8px"><b>${esc(u.time)} · ${esc(u.position)}</b> <span class="pill ${u.kind==='PROVEN_SHORTAGE'?'p-bad':'p-warn'}">${u.kind==='PROVEN_SHORTAGE'?'Proven shortage':'Not found'}</span><p class="sub">${esc(u.detail)}</p></div>`).join(''):'<div class="card sub">None. Every required position is covered.</div>');
+ const fl=S.data.flagBreak??60,mm=S.v.metrics.people;
+ h+='<h2>People by area</h2><div class="scroll" style="max-height:none"><table><tr><th>Area</th><th>Person</th><th>On position</th><th>Longest run</th><th>Training</th><th>Longest break</th></tr>'+AREAS.flatMap(([k,n])=>S.data.people.filter(p=>role(p)===k&&mm[p.id]).map(p=>[n,p.id,mm[p.id]])).map(([n,id,m])=>`<tr><td>${n}</td><td>${esc(id)}</td><td>${m.positionMinutes} min</td><td>${m.longestRun} min</td><td>${m.trainingMinutes} min</td><td class="${m.longestBreak>fl?'bad':''}">${m.longestBreak} min</td></tr>`).join('')+'</table></div>';
+ const lb=S.v.warnings.filter(w=>/on break/.test(w));if(lb.length)h+=`<h2>Breaks longer than ${fl} minutes</h2>`+lb.slice(0,30).map(w=>`<div class="card" style="margin-bottom:8px">${esc(w)}</div>`).join('')+'<p class="sub">Long breaks usually mean more people are on shift than the positions need. If someone was needed, the generator would have used them.</p>';
+ if(S.conv.notes.length)h+='<h2>Notes on imported data</h2>'+S.conv.notes.map(n=>`<div class="card" style="margin-bottom:8px"><span class="pill p-warn">${esc(n.severity)}</span> ${esc(n.text)}</div>`).join('');return h}
+function impHtml(){const m=S.imp;if(!m)return '';const bad=m.errors.length&&!m.people.length;
+ return `<div class="card" style="margin-top:12px"><b>Check before loading</b> <span class="pill ${bad?'p-bad':m.errors.length||m.warnings.length?'p-warn':'p-ok'}">${m.people.length} people · ${m.positions.length} positions</span>`+
+ (m.errors.length?'<p class="bad"><b>Skipped or blocked</b><br>'+m.errors.map(e=>(e.row?'Row '+e.row+': ':'')+esc(e.text)).join('<br>')+'</p>':'')+
+ (m.warnings.length?'<p class="warn"><b>Please review</b><br>'+m.warnings.map(e=>'Row '+e.row+': '+esc(e.text)).join('<br>')+'</p>':'')+
+ (m.people.length?`<p class="sub">Positions found: ${m.positions.map(esc).join(', ')}</p><div class="row"><label class="sub">Max minutes on position <input type="number" id="imax" value="90" min="30" max="240" step="15" style="width:80px"></label><label class="sub">Break minutes <input type="number" id="ibrk" value="30" min="15" max="120" step="15" style="width:80px"></label></div>`:'')+
+ `<div class="row" style="margin-top:10px">${m.people.length&&!bad?'<button class="btn" id="csvload">Load and generate</button>':''}<button class="btn g" id="csvcancel">Cancel</button></div></div>`}
+function setupHtml(){return `${S.msg?`<div class="banner bad">${esc(S.msg)}</div>`:''}<h2>Start with a template</h2><div class="grid2">${Object.entries(TPL).map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div>
+ <h2>Import from a spreadsheet</h2><div class="card"><p class="sub" style="margin-top:0">Upload a CSV file, or copy rows from Excel or Google Sheets and paste them below. Columns: <b>Name, Start, End, Qualified for</b> (required), plus <b>Training for, Trainer, Supervisor</b> (optional). Separate several positions with semicolons.</p>
+ <div class="row"><label class="btn g">Choose CSV file<input id="csvfile" type="file" accept=".csv,.tsv,.txt,text/csv" hidden></label><button class="btn g" id="csvtemplate">Download template</button></div>
+ <textarea id="csvpaste" rows="4" style="width:100%;margin-top:10px;font:12px monospace;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="Or paste rows here (header row first)">${esc(S.paste||'')}</textarea><div class="row" style="margin-top:8px"><button class="btn g" id="csvparse">Check pasted rows</button></div></div>${impHtml()}<h2>Your data</h2><div class="row"><label class="btn g">Import saved roster (.json)<input id="file" type="file" accept=".json" hidden></label><button class="btn g" id="export" ${S.data?'':'disabled'}>Export roster</button><button class="btn g" id="print" ${S.res?'':'disabled'}>Print rotation</button></div>
+ <p class="sub">Everything stays on this device. Works offline after the first visit when installed from a web address, or when this file is saved on your device. Templates are editable starting points, not rule advice: confirm every rule against your own policies.</p>`}
+
+/* ---------- Positions: open hours, combine, split ---------- */
+const syncPos=()=>{S.data.positions=S.data.posDefs.map(x=>x.id).join(',')};
+const qualCount=ids=>S.data.people.filter(p=>p.active!==false&&ids.every(q=>(p.quals||[]).includes(q))).length;
+const winHtml=(kind,i,ws)=>{const w=ws||[];return (w.length?w.map((x,k)=>`<div class="row" style="margin:2px 0"><input type="time" step="900" data-pk="${kind}" data-pi="${i}" data-wi="${k}" data-wf="from" value="${x.from||''}"> <span class="sub">to</span> <input type="time" step="900" data-pk="${kind}" data-pi="${i}" data-wi="${k}" data-wf="to" value="${x.to||''}"> <button class="btn g" data-pk="${kind}" data-pi="${i}" data-wdel="${k}" title="Remove these hours" aria-label="Remove these hours">×</button></div>`).join(''):'<span class="sub">All day</span> ')+`<div><button class="btn g" data-pk="${kind}" data-pi="${i}" data-wadd="1" style="margin-top:4px">${w.length?'+ Add hours':'Set hours'}</button>${w.length?` <button class="btn g" data-pk="${kind}" data-pi="${i}" data-wclr="1" style="margin-top:4px">All day</button>`:''}</div>`};
+const fmtIv=ws=>ws.length?ws.map(w=>w.from+'–'+w.to).join(', '):'not staffed';
+function viewPositions(){if(!S.data)return setupHtml();const d=S.data,defs=d.posDefs,all=defs.map(x=>x.id);const c=R.adapter.toEngineInput(clone(d));
+ const eff=c.input?c.input.positions:[],opt=all.map(x=>`<option>${esc(x)}</option>`).join('');
+ const chk=(n)=>all.map(x=>`<label class="sub" style="margin-right:12px;white-space:nowrap"><input type="checkbox" data-${n} value="${esc(x)}"> ${esc(x)}</label>`).join('');
+ return (S.pmsg?`<div class="banner bad">${esc(S.pmsg)}</div>`:'')+
+ `<p class="sub noprint">Define each position the way your facility runs it. Leave the hours empty for a position that is open all day. Times use the 24-hour clock; a blank time means the start or end of the planning window. After changing anything, press Generate rotation.${S.stale?' <b class="warn">Positions changed — generate again.</b>':''}</p>`+
+ `<h2>Positions</h2><div class="scroll" style="max-height:none"><table><tr><th>Name</th><th>Open hours</th><th>Needed</th><th>Qualified</th><th></th></tr>`+
+ defs.map((x,i)=>{const n=qualCount([x.id]);return `<tr><td><input type="text" data-pk="def" data-pi="${i}" data-pf="id" value="${esc(x.id)}" size="12"></td><td>${winHtml('def',i,x.windows)}</td><td><select data-pk="def" data-pi="${i}" data-pf="optional"><option value="0" ${x.optional?'':'selected'}>Required</option><option value="1" ${x.optional?'selected':''}>Lowest priority</option></select></td><td><span class="pill ${n?'p-ok':'p-bad'}">${n} ${n===1?'person':'people'}</span>${n?'':'<div class="sub">No one is qualified yet. Add it to people on the Team screen.</div>'}</td><td><button class="btn g" data-pk="def" data-pi="${i}" data-pdel="1">Remove</button></td></tr>`}).join('')+`</table></div>`+
+ `<div class="card" style="margin-top:12px"><b>Add a position</b><div class="row" style="margin-top:8px;align-items:flex-start"><input type="text" id="np_id" placeholder="Name, for example HC" size="14"><span class="sub">open</span><input type="time" step="900" id="np_from"><span class="sub">to</span><input type="time" step="900" id="np_to"><select id="np_need"><option value="0">Required</option><option value="1">Lowest priority: only when staff are free</option></select><select id="np_q"><option value="none">Nobody qualified yet</option><option value="all">Everyone who is certified, OJTI or OS</option></select><button class="btn" id="np_add">Add position</button></div><div class="sub" style="margin-top:6px">Leave both times empty for all day. Example: HC open 10:00 to 15:00, lowest priority. Required positions are always staffed first. A lowest-priority position is staffed only with people who are free after required positions, training and breaks.</div></div>`+
+ `<h2>Combine positions</h2><p class="sub">During the hours you choose, the positions you tick are worked by one person at one time, for example at night. That person must be qualified for every position in the combination, and the separate positions are not staffed during those hours.</p>`+
+ ((d.combos||[]).length?`<div class="scroll" style="max-height:none"><table><tr><th>Combined position</th><th>Hours combined</th><th>Qualified</th><th></th></tr>${d.combos.map((c,i)=>{const n=qualCount(c.parts);return `<tr><td><b>${esc(c.parts.join(' + '))}</b></td><td>${winHtml('combo',i,c.windows)}</td><td><span class="pill ${n?'p-ok':'p-bad'}">${n} ${n===1?'person':'people'}</span></td><td><button class="btn g" data-pk="combo" data-pi="${i}" data-pdel="1">Remove</button></td></tr>`}).join('')}</table></div>`:'<div class="card sub">No combined positions.</div>')+
+ `<div class="card" style="margin-top:12px"><b>Add a combination</b><div class="row" style="margin:8px 0">${chk('cp')}</div><div class="row"><span class="sub">from</span><input type="time" step="900" id="nc_from"><span class="sub">to</span><input type="time" step="900" id="nc_to"><button class="btn" id="nc_add">Add combination</button></div><div class="sub" style="margin-top:6px">Example: tick LC and GC, from empty to 13:30, then add another from 20:30 to empty for the night.</div></div>`+
+ `<h2>Split a position</h2><p class="sub">During the hours you choose, one position is worked as several at once, for example when traffic is heavy. Each part needs someone qualified for the original position.</p>`+
+ ((d.splits||[]).length?`<div class="scroll" style="max-height:none"><table><tr><th>Position</th><th>Split into</th><th>Hours split</th><th></th></tr>${d.splits.map((s,i)=>`<tr><td><b>${esc(s.parent)}</b></td><td><input type="text" data-pk="split" data-pi="${i}" data-pf="names" value="${esc(s.names.join(', '))}" size="22"></td><td>${winHtml('split',i,s.windows)}</td><td><button class="btn g" data-pk="split" data-pi="${i}" data-pdel="1">Remove</button></td></tr>`).join('')}</table></div>`:'<div class="card sub">No split positions.</div>')+
+ `<div class="card" style="margin-top:12px"><b>Add a split</b><div class="row" style="margin-top:8px"><select id="ns_parent">${opt}</select><input type="text" id="ns_names" placeholder="New names, comma separated: LC East, LC West" size="30"><span class="sub">from</span><input type="time" step="900" id="ns_from"><span class="sub">to</span><input type="time" step="900" id="ns_to"><button class="btn" id="ns_add">Add split</button></div></div>`+
+ `<h2>What the generator will staff</h2><p class="sub" style="margin-top:0">Hours are limited to when people are on shift and available. Time before shifts that no one is assigned (set in Guidelines) can make a position start later than you entered.</p><div class="scroll" style="max-height:none"><table><tr><th>Position</th><th>Needs people qualified for</th><th>Hours</th></tr>${eff.map(p=>`<tr><td><b>${esc(p.id)}</b>${p.optional?' <span class="pill p-warn">optional</span>':''}</td><td>${esc((p.requires||[p.id]).join(' + '))}</td><td>${esc(fmtIv(p.demand))}</td></tr>`).join('')}</table></div>`+(c.notes.filter(n=>/Positions with no open|skipped/.test(n.text)).map(n=>`<div class="banner warn" style="margin-top:10px">${esc(n.text)}</div>`).join(''))+
+ `<div class="row" style="margin-top:16px"><button class="btn" id="regen">Generate rotation</button></div>`}
+const dirtyPos=()=>{S.stale=true;S.pmsg='';syncPos();save();render()};
+const cleanName=v=>String(v||'').replace(/[,<>]/g,' ').replace(/\s+/g,' ').trim();
+function posRename(i,nv){const d=S.data,old=d.posDefs[i].id;nv=cleanName(nv);
+ if(!nv){S.pmsg='A position needs a name.';return render()}
+ if(d.posDefs.some((x,k)=>k!==i&&x.id.toLowerCase()===nv.toLowerCase())){S.pmsg='There is already a position named '+nv+'.';return render()}
+ d.posDefs[i].id=nv;const sw=a=>(a||[]).map(q=>q===old?nv:q);
+ d.people.forEach(p=>{p.quals=sw(p.quals);p.training=sw(p.training);p.ojt=sw(p.ojt)});(d.combos||[]).forEach(c=>c.parts=sw(c.parts));(d.splits||[]).forEach(s=>{if(s.parent===old)s.parent=nv});(d.priorities||[]).forEach(x=>{if(x.position===old)x.position=nv});dirtyPos()}
+function posRemove(i){const d=S.data,old=d.posDefs[i].id;if(d.posDefs.length<2){S.pmsg='Keep at least one position.';return render()}
+ d.posDefs.splice(i,1);const rm=a=>(a||[]).filter(q=>q!==old);d.people.forEach(p=>{p.quals=rm(p.quals);p.training=rm(p.training);p.ojt=rm(p.ojt)});
+ d.combos=(d.combos||[]).map(c=>({...c,parts:rm(c.parts)})).filter(c=>c.parts.length>1);d.splits=(d.splits||[]).filter(s=>s.parent!==old);d.priorities=(d.priorities||[]).filter(x=>x.position!==old);dirtyPos()}
+const listOf=k=>k==='def'?S.data.posDefs:k==='combo'?S.data.combos:S.data.splits;
+function posClick(t){const k=t.dataset.pk,i=+t.dataset.pi;
+ if(t.dataset.pdel){if(k==='def')return posRemove(i);listOf(k).splice(i,1);return dirtyPos()}
+ if(t.dataset.wadd){const it=listOf(k)[i];(it.windows=it.windows||[]).push({from:'',to:''});return dirtyPos()}
+ if(t.dataset.wclr){listOf(k)[i].windows=[];return dirtyPos()}
+ if(t.dataset.wdel!==undefined){listOf(k)[i].windows.splice(+t.dataset.wdel,1);return dirtyPos()}}
+function posChange(t){const k=t.dataset.pk,i=+t.dataset.pi;
+ if(t.dataset.wf){listOf(k)[i].windows[+t.dataset.wi][t.dataset.wf]=t.value;return dirtyPos()}
+ if(t.dataset.pf==='id')return posRename(i,t.value);
+ if(t.dataset.pf==='optional'){S.data.posDefs[i].optional=t.value==='1';return dirtyPos()}
+ if(t.dataset.pf==='names'){const n=t.value.split(',').map(cleanName).filter(Boolean);const taken=new Set([...S.data.posDefs.map(x=>x.id),...S.data.splits.filter((_,j)=>j!==i).flatMap(s=>s.names),...S.data.combos.map(c=>c.parts.join(' + '))]);
+  if(n.length<2||new Set(n).size!==n.length||n.some(x=>taken.has(x))){S.pmsg='Give two or more different names that are not already used.';return render()}S.data.splits[i].names=n;return dirtyPos()}}
+function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
+ if(id==='np_add'){const nm=cleanName(v('np_id'));if(!nm){S.pmsg='Type a name for the new position.';return render()}
+  if(d.posDefs.some(x=>x.id.toLowerCase()===nm.toLowerCase())){S.pmsg='There is already a position named '+nm+'.';return render()}
+  d.posDefs.push({id:nm,windows:v('np_from')||v('np_to')?[{from:v('np_from'),to:v('np_to')}]:[],optional:v('np_need')==='1'});
+  if(v('np_q')==='all')d.people.forEach(p=>{if(p.os||p.trainer||!(p.training&&p.training.length))(p.quals=p.quals||[]).push(nm)});return dirtyPos()}
+ if(id==='nc_add'){const parts=[...document.querySelectorAll('[data-cp]:checked')].map(x=>x.value);if(parts.length<2){S.pmsg='Tick at least two positions to combine.';return render()}
+  d.combos=d.combos||[];d.combos.push({parts,windows:[{from:v('nc_from'),to:v('nc_to')}]});return dirtyPos()}
+ if(id==='ns_add'){const n=v('ns_names').split(',').map(cleanName).filter(Boolean),taken=new Set([...d.posDefs.map(x=>x.id),...(d.splits||[]).flatMap(s=>s.names),...(d.combos||[]).map(c=>c.parts.join(' + '))]);
+  if(n.length<2||new Set(n).size!==n.length||n.some(x=>taken.has(x))){S.pmsg='Give two or more different names that are not already used.';return render()}
+  d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
+const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
+function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 6 · '+(S.res?S.res.people.length+' people':'ready');
+ const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
+ $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
+const snap=()=>JSON.stringify(S.res.rows);
+function edit(ri,j,val){S.hist.push(snap());S.fut=[];S.res.rows[ri].a[j]=val;check();render()}
+function undo(){if(!S.hist.length)return;S.fut.push(snap());S.res.rows=JSON.parse(S.hist.pop());check();render()}
+function redo(){if(!S.fut.length)return;S.hist.push(snap());S.res.rows=JSON.parse(S.fut.pop());check();render()}
+document.addEventListener('click',e=>{const t=e.target.closest('button,td,.tpl');if(!t)return;
+ if(t.dataset.pk)return posClick(t);if(/^n[pcs]_add$/.test(t.id))return posAdd(t.id);
+ if(t.dataset.v)return go(t.dataset.v);if(t.id==='gen'||t.id==='regen')return gen();if(t.id==='undo')return undo();if(t.id==='redo')return redo();
+ if(t.id==='theme'){const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark';return}
+ if(t.dataset.tpl)return load(TPL[t.dataset.tpl].f());if(t.id==='print')return window.print();
+ if(t.id==='refcheck'){const txt=document.getElementById('refpaste').value;S.refText=txt;const p=R.reference.parseShiftLines(txt);S.refOut={errors:p.errors,res:R.reference.checkShiftPattern(p.shifts),count:p.shifts.length};return render()}
+ if(t.id==='csvtemplate'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([R.csv.TEMPLATE_CSV],{type:'text/csv'}));a.download='rosteriq-team-template.csv';a.click();return}
+ if(t.id==='csvparse'){S.paste=$('#csvpaste').value;S.imp=R.csv.parseRoster($('#csvpaste').value);return render()}
+ if(t.id==='csvcancel'){S.imp=null;return render()}
+ if(t.id==='csvload'){const d=R.csv.toData(S.imp,{max:+$('#imax').value||90,break:+$('#ibrk').value||30});S.imp=null;return load(d)}
+ if(t.id==='export'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S.data,null,1)],{type:'application/json'}));a.download='rosteriq-roster.json';a.click();return}
+ if(t.dataset.add){const k=t.dataset.add,all=S.data.positions.split(',').map(x=>x.trim()).filter(Boolean),b=S.data.people[0]||{};const p={id:'New '+(S.data.people.length+1),start:b.start||'07:00',end:b.end||'15:00',quals:k==='trainee'?[]:all.slice(),training:[],trainer:false,os:false,ojt:[],active:true};setRole(p,k);S.data.people.push(p);S.stale=true;save();return render()}
+ if(t.id==='gdefaults'){for(const [,items] of G)for(const [k] of items){const a=k.split('.');if(a.length>1){if(S.data[a[0]])delete S.data[a[0]][a[1]]}else delete S.data[k]}if(S.data.osRules)delete S.data.osRules.home;delete S.data.lengthStrength;S.data.sources={};S.stale=true;save();return render()}
+ if(t.id==='add_'){S.data.people.push({id:'New '+(S.data.people.length+1),start:S.data.people[0]?.start||'07:00',end:S.data.people[0]?.end||'15:00',quals:S.data.positions.split(','),training:[],trainer:false,os:false,ojt:[],active:true});save();return render()}
+ if(t.dataset.del){S.data.people.splice(+t.dataset.del,1);save();return render()}
+ if(t.tagName==='TD'&&t.dataset.ri&&!t.querySelector('select')){const ri=+t.dataset.ri,j=+t.dataset.j,cur=S.res.rows[ri].a[j];
+  t.innerHTML=`<select>${['—',...S.res.people.map(p=>p.id)].map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')}</select>`;const s=t.firstChild;s.focus();s.onchange=()=>edit(ri,j,s.value);s.onblur=()=>setTimeout(()=>{if(document.body.contains(s))render()},150)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.pk)return posChange(t);
+ if(t.dataset.refrules!==undefined){S.data.referenceRules=t.checked;S.stale=true;save();return render()}
+ if(t.dataset.lens!==undefined){S.data.lengthStrength=t.value;S.stale=true;save();return render()}
+ if(t.dataset.oshome!==undefined){const o=S.data.osRules=S.data.osRules||{};const cur=new Set(osHome());t.checked?cur.add(t.value):cur.delete(t.value);o.home=[...cur];S.stale=true;save();return render()}if(t.id==='csvfile'){const f=t.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{S.imp=R.csv.parseRoster(String(rd.result));render()};rd.readAsText(f);return}
+ if(t.id==='file'){const f=t.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{load(JSON.parse(rd.result))}catch(x){S.msg='That file is not valid JSON.';render()}};rd.readAsText(f);return}
+ if(t.dataset.g){const v=t.type==='number'?(t.value===''?undefined:+t.value):t.value;setv(S.data,t.dataset.g,v);S.stale=true;save();return render()}
+ if(t.dataset.src){(S.data.sources=S.data.sources||{})[t.dataset.src]=t.value;save();return}
+ if(t.dataset.f==='role'){setRole(S.data.people[+t.dataset.i],t.value);S.stale=true;save();return render()}
+ if(t.dataset.f){const p=S.data.people[+t.dataset.i],f=t.dataset.f,l=x=>x.split(',').map(s=>s.trim()).filter(Boolean);
+  p[f]=f==='active'?t.checked:f==='quals'||f==='training'?l(t.value):t.value;S.stale=true;save()}});
+if(S.data)gen();else go('setup');
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(function(){})}
+/* ---- shift board interactions ---- */
+let dragI=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-chip]');if(!c)return;dragI=+c.dataset.chip;c.classList.add('dragging');try{e.dataTransfer.setData('text/plain',String(dragI));e.dataTransfer.effectAllowed='move'}catch(_){}});
+document.addEventListener('dragend',()=>{dragI=null;document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))});
+document.addEventListener('dragover',e=>{const l=e.target.closest&&e.target.closest('[data-lane]');if(l&&dragI!=null){e.preventDefault();document.querySelectorAll('.lane.over').forEach(x=>x!==l&&x.classList.remove('over'));l.classList.add('over')}});
+document.addEventListener('drop',e=>{const l=e.target.closest&&e.target.closest('[data-lane]');if(!l||dragI==null)return;e.preventDefault();const i=dragI;dragI=null;S.selChip=null;S.boardMsg='';placePerson(i,l.dataset.lane);render()});
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+ const c=t.closest('[data-chip]');if(c){const i=+c.dataset.chip;S.selChip=S.selChip===i?null:i;return render()}
+ const pl=t.closest('[data-place]');if(pl){placePerson(S.selChip,pl.dataset.place);S.selChip=null;S.boardMsg='';return render()}
+ const la=t.closest('[data-laneadd]');if(la){const li=+la.dataset.laneadd,inp=document.querySelector('[data-lanetext="'+li+'"]'),rl=document.querySelector('[data-lanerole="'+li+'"]').value;if(inp&&inp.value.trim())laneAddText(li,inp.value,rl);return render()}
+ const ld=t.closest('[data-lanedel]');if(ld){S.data.lanes.splice(+ld.dataset.lanedel,1);save();return render()}
+ if(t.id==='lane_add'){const ls=ensureLanes(),last=ls[ls.length-1];ls.push({name:'Shift '+(ls.length+1),start:last.end,end:last.end});save();return render()}
+ if(t.id==='clear_all'){if(confirm('Remove everyone from this roster? Shifts and positions stay.')){S.data.people=[];S.selChip=null;S.stale=true;save();S.res=null;S.v=null}return render()}
+ if(t.id==='regen2'){const g=document.getElementById('regen');if(g)g.click();else document.getElementById('gen')&&document.getElementById('gen').click()}
+});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.matches&&t.matches('[data-lanetext]')&&e.key==='Enter'){e.preventDefault();const li=+t.dataset.lanetext,rl=document.querySelector('[data-lanerole="'+li+'"]').value;if(t.value.trim())laneAddText(li,t.value,rl);render()}
+ if(t.matches&&t.matches('[data-chip]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.lf!==undefined){const l=S.data.lanes[+t.dataset.li],f=t.dataset.lf,old={start:l.start,end:l.end};
+ if(f==='name'){l.name=cleanName(t.value)||l.name}else{if(!t.value)return render();l[f]=t.value;S.data.people.forEach(p=>{if(p.active!==false&&p.start===old.start&&p.end===old.end){p.start=l.start;p.end=l.end}});S.stale=true}
+ save();render()}});
+</script>
+</body>
+</html>
