@@ -661,6 +661,19 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       const wanted = (b) => people[b].training.map((id) => posIndex.get(id)).filter((j) => j !== undefined && !qualOK[b][j]);
       const explicit = (a, b, j) => (tr.pairs || []).some((x) => x.trainer === people[a].id && x.trainee === people[b].id && x.position === positions[j].id);
 
+      // Each trainee is given one primary instructor for the day: the eligible instructor whose shift overlaps theirs the most,
+      // spread so one instructor is not everyone's primary. Staying with the same instructor means fewer debriefs and training forms.
+      const primary = new Map(), primaryLoad = new Map();
+      const overlapOf = (a, b) => { let c = 0; for (let k = 0; k < T; k++) if (avail[a][k] && avail[b][k]) c++; return c; };
+      [...learners].sort((x, y) => wanted(x).length - wanted(y).length || x - y).forEach((b) => {
+        let bestA = -1, bestV = -1;
+        for (let a = 0; a < n; a++) {
+          if (a === b || !wanted(b).some((j) => canTrainerTeach(a, j))) continue;
+          const v = overlapOf(a, b) - 24 * (primaryLoad.get(a) || 0);
+          if (v > bestV) { bestV = v; bestA = a; }
+        }
+        if (bestA >= 0) { primary.set(b, bestA); primaryLoad.set(bestA, (primaryLoad.get(bestA) || 0) + 1); }
+      });
       for (let guard = 0; guard < 400; guard++) {
         const active = learners.filter((i) => !done.has(i) && got.get(i) < targetS)
           .sort((x, y) => (targetS - got.get(y)) - (targetS - got.get(x)) || (variant === 2 ? y - x : rk ? rk[x] - rk[y] : x - y));
@@ -702,7 +715,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
                   undo(a, b, j, s, L);
                   if (!cov) { t.coverage++; continue; }
                   const slotScore = variant === 1 ? T - s : variant === 3 ? Math.abs(s - T / 2) : rv ? s + rv() * 12 : s;
-                  const score = slotScore + (explicit(a, b, j) ? -200 : 0) + (lastTrainer.get(b) === a || lastTrainer.get(b) === undefined ? 0 : 30) + (L < sessS ? 20 : 0);
+                  const score = slotScore + (explicit(a, b, j) ? -200 : 0) + (lastTrainer.get(b) === a || lastTrainer.get(b) === undefined ? 0 : 30) + (primary.get(b) === a || primary.get(b) === undefined ? 0 : (options.keepPairs === false ? 0 : 120)) + (L < sessS ? 20 : 0);
                   if (!best || score < best.score) best = { a, j, s, L, score };
                   found++;
                   break;
@@ -1030,6 +1043,41 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
             if (!changed) break;
           }
         }
+        // Last resort for a stint that is still shorter than the minimum: give the position to the person who held it just before
+        // (or just after), taking the time from the end (or start) of their break, and move the short-stint person to administrative or eLMS time.
+        // Kept only if the independent validator is clean, the neighbour keeps at least the recovery time and stays within their run limit.
+        let absorbed = 0;
+        if (!best.viol) {
+          for (const b of shortBlocks()) {
+            if (budget <= 0) break;
+            const X = people[b.i].id, len = b.e - b.s;
+            const holder = (k, j) => { const c = rows[k] && rows[k].a[j]; return typeof c === 'string' ? c : null; };
+            const tries = [];
+            const before = b.s > 0 ? holder(b.s - 1, b.j) : null, after = b.e < T ? holder(b.e, b.j) : null;
+            if (before && before !== X) tries.push(before);
+            if (after && after !== X && after !== before) tries.push(after);
+            for (const Y of tries) {
+              const yi = idx.get(Y); if (yi === undefined || !qualOK[yi][b.j]) continue;
+              let ok = true;
+              for (let k = b.s; k < b.e && ok; k++) { const cy = cellOf(k, Y); if (!cy || cy.off !== 'Break') ok = false; if (cellOf(k, X) === null || cellOf(k, X).j !== b.j) ok = false; }
+              if (!ok) continue;
+              // the neighbour's break must keep at least the recovery time on its far side, and their run must stay within the limit
+              let rest = 0; for (let k = b.e; k < T && (cellOf(k, Y) || {}).off === 'Break'; k++) rest++;
+              let restB = 0; for (let k = b.s - 1; k >= 0 && (cellOf(k, Y) || {}).off === 'Break'; k--) restB++;
+              const fwd = before === Y, left = fwd ? rest : restB;
+              if (left > 0 && left < recP[yi]) continue;
+              let run = len; if (fwd) { for (let k = b.s - 1; k >= 0 && holder(k, b.j) === Y; k--) run++; } else { for (let k = b.e; k < T && holder(k, b.j) === Y; k++) run++; }
+              if (run > maxRunS[yi]) continue;
+              budget--;
+              const saved = []; for (let k = b.s; k < b.e; k++) saved.push([rows[k].a[b.j], rows[k].off[X], rows[k].off[Y]]);
+              for (let k = b.s; k < b.e; k++) { rows[k].a[b.j] = Y; delete rows[k].off[Y]; rows[k].off[X] = 'Admin / eLMS'; }
+              const q = quality();
+              if (!q.viol && q.shorts < best.shorts && q.meals <= best.meals && q.other <= best.other) { best = q; absorbed++; repaired++; break; }
+              for (let k = b.s; k < b.e; k++) { rows[k].a[b.j] = saved[k - b.s][0]; delete rows[k].off[X]; if (saved[k - b.s][1] !== undefined) rows[k].off[X] = saved[k - b.s][1]; rows[k].off[Y] = saved[k - b.s][2]; }
+            }
+          }
+        }
+        stats.shortToAdmin = absorbed;
         if (repaired) built.result.rows = rows;
         stats.repairedShort = repaired;
       }
@@ -1085,7 +1133,10 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     const training = built.plan.sessions.map((s) => ({ trainer: s.trainer, trainee: s.trainee, position: s.position, start: clock(wStart + s.s * slot), end: clock(wStart + (s.s + s.len) * slot) }));
     return {
       status, ...out, uncovered,
-      training: { sessions: training, trainees: [...built.report.values()] },
+      training: { sessions: training, trainees: [...built.report.values()].map((v) => {
+        const ts = training.filter((x) => x.trainee === v.id), names = [...new Set(ts.map((x) => x.trainer))];
+        return { ...v, instructors: names, sessionCount: ts.length };
+      }) },
       meals: { missing: built.result.mealMissing },
       validation: validation && { violations: validation.violations, warnings: validation.warnings.length },
       stats,
@@ -1785,7 +1836,7 @@ function viewGuidelines(){if(!S.data)return setupHtml();const d=S.data,src=d.sou
   (n.startsWith('Supervisors')?`<div class="grule"><div><b>Exception authorized by</b><div class="sub">${exc?'<span class="warn">Required when the supervisor limit is longer than the standard limit.</span>':'Optional when there is no exception.'}</div></div><input type="text" data-g="osRules.authorizedBy" value="${esc(getv(d,'osRules.authorizedBy')||'')}" placeholder="Name, role and date" size="24"><span></span></div>`:'')+'</div></details>').join('')+
  `<div class="row" style="margin-top:16px"><button class="btn" id="regen">Apply and generate rotation</button><button class="btn g" id="gdefaults">Reset to defaults</button>${S.stale?'<b class="warn">Guidelines changed — generate again.</b>':''}</div>`+refSection()}
 function viewInsights(){if(!S.res)return '<div class="card">Generate a rotation first.</div>';const r=S.res;
- const paused=(S.data.people||[]).filter(p=>p.active!==false&&p.trainingOn===false&&isTrainee(p));let h='<h2>Training</h2>'+(paused.length?`<div class="banner warn"><b>Training paused:</b> ${paused.map(p=>esc(p.id)).join(', ')}. Set on the Team tab. They work the positions they are qualified on and get no training sessions.</div>`:'')+(r.training.trainees.length?'<div class="grid2">'+r.training.trainees.map(t=>`<div class="card"><b>${esc(t.id)}</b> <span class="pill ${t.achievedMinutes>=t.targetMinutes?'p-ok':'p-warn'}">${t.achievedMinutes} / ${t.targetMinutes} min</span><div class="bar"><i style="width:${Math.min(100,100*t.achievedMinutes/t.targetMinutes)}%"></i></div><p class="sub">${esc(t.reason)}</p></div>`).join('')+'</div>':'<div class="card sub">No trainees in this roster.</div>');
+ const paused=(S.data.people||[]).filter(p=>p.active!==false&&p.trainingOn===false&&isTrainee(p));let h='<h2>Training</h2>'+(paused.length?`<div class="banner warn"><b>Training paused:</b> ${paused.map(p=>esc(p.id)).join(', ')}. Set on the Team tab. They work the positions they are qualified on and get no training sessions.</div>`:'')+(r.training.trainees.length?'<div class="grid2">'+r.training.trainees.map(t=>`<div class="card"><b>${esc(t.id)}</b> <span class="pill ${t.achievedMinutes>=t.targetMinutes?'p-ok':'p-warn'}">${t.achievedMinutes} / ${t.targetMinutes} min</span><div class="bar"><i style="width:${Math.min(100,100*t.achievedMinutes/t.targetMinutes)}%"></i></div><p class="sub">${t.instructors&&t.instructors.length?`With ${esc(t.instructors.join(' and '))}${t.instructors.length>1?' (changed instructor, because their shifts or the open positions did not line up)':', for the whole day'}. `:''}${esc(t.reason)}</p></div>`).join('')+'</div>':'<div class="card sub">No trainees in this roster.</div>');
  {const H=S.res.assignmentLengths||{},ks=Object.keys(H).map(Number).sort((a,b)=>a-b),tot=ks.reduce((s,k)=>s+H[k],0),mb=S.conv.input.rules.minBlock,shortN=ks.filter(k=>k<mb).reduce((s,k)=>s+H[k],0);
   if(tot)h+=`<h2>Assignment lengths</h2><div class="card"><p class="sub" style="margin-top:0">${tot} assignments. ${shortN?`<b class="warn">${shortN} shorter than the ${mb}-minute shortest assignment</b>, which happens only when staffing leaves no better option.`:`None is shorter than the ${mb}-minute shortest assignment.`} A combined position and its parts count as one assignment.</p><div class="lenbars">${ks.map(k=>`<span>${k} min</span><div class="bar"><i style="width:${Math.round(100*H[k]/Math.max(...ks.map(x=>H[x])))}%"></i></div><b>${H[k]}</b>`).join('')}</div></div>`}
  const os=osReport();if(os.length)h+='<h2>Supervisors</h2><div class="grid2">'+os.map(o=>`<div class="card"><b>${esc(o.id)}</b> <span class="pill ${o.other?'p-warn':'p-ok'}">${o.homeNames.length?o.home+' min on '+esc(o.homeNames.join(' / ')):'No home position set'}</span><p class="sub">${o.other?'Also covered '+Object.entries(o.where).map(([k,m])=>esc(k)+' for '+m+' min').join(', ')+' because no one else could.':'Stayed off operational positions.'}</p></div>`).join('')+'</div>';
@@ -1861,7 +1912,7 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 20 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 22 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
  $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
 const snap=()=>JSON.stringify(S.res.rows);
