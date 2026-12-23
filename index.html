@@ -531,6 +531,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       id: p.id, startM: mins(p.start), endM: mins(p.end), start: p.start, end: p.end,
       pre: p.pre ?? R.pre, post: p.post ?? R.post, quals: p.quals || [], training: p.training || [],
       canTrain: !!p.canTrain, trainOn: p.trainOn || null, os: !!p.os, home: Array.isArray(p.home) ? p.home : [], maxRun: p.maxRun ?? R.maxRun, recovery: p.recovery ?? R.recovery,
+      lateFromM: p.maxRunLate ? mins(p.maxRunLate.from) : null, lateMax: p.maxRunLate ? p.maxRunLate.max : null,
       events: (p.events || []).map((e) => ({ s: mins(e.start), e: mins(e.end), type: e.type || 'Event' })),
     }));
     return { errors, slot, R, meal, tr, positions, people, wStart, wEnd, T: (wEnd - wStart) / slot };
@@ -544,6 +545,10 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     const S = (m) => Math.ceil(m / slot);
     const recP = people.map((p) => S(p.recovery)), prefS = S(R.preferredBlock), minBlockS = S(R.minBlock);
     const maxRunS = people.map((p) => Math.floor(p.maxRun / slot));
+    // A closing shift may run longer after the night changeover (an authorized exception to the usual limit).
+    const lateFromK = people.map((p) => (p.lateFromM == null ? Infinity : Math.max(0, Math.ceil((p.lateFromM - wStart) / slot))));
+    const lateMaxS = people.map((p) => (p.lateMax == null ? 0 : Math.floor(p.lateMax / slot)));
+    const runLimit = (i, k) => (k >= lateFromK[i] ? Math.max(maxRunS[i], lateMaxS[i]) : maxRunS[i]);
     const stats = { restarts: 0, assignments: 0, plannerChecks: 0 };
 
     // ---- availability and demand ------------------------------------------------
@@ -766,6 +771,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       const rnd = mulberry32(seed), jitterAmp = seed === 1 ? 0 : [40, 150, 400, 1200][seed % 4];
       const on = new Uint8Array(n), run = new Int32Array(n), rest = new Int32Array(n).fill(1e6);
       const blockLen = new Int32Array(n), lastPos = new Int16Array(n).fill(-1), total = new Int32Array(n);
+      const runPos = people.map(() => []); let triSlides = 0; // distinct positions worked since the last break
       const offRun = new Int32Array(n), mealBest = new Int32Array(n);
       const chainFrom = people.map((_, i) => { const c = new Int32Array(T + 1); for (let k = T - 1; k >= 0; k--) c[k] = plan.role[i * T + k] ? c[k + 1] + 1 : 0; return c; });
       const lw = Math.max(0.5, Math.min(6, +R.lengthWeight || 1));
@@ -794,7 +800,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
           const s = nextLock[i][k];
           let chain = newRun;
           if (s >= 0 && s - k - 1 < recP[i]) chain += s - k - 1 + chainFrom[i][s];
-          if (chain > maxRunS[i]) continue;
+          if (chain > runLimit(i, k)) continue;
           if (on[i] && s >= 0 && s - k < recP[i]) forced[i] = 1;
           if (on[i] && blockLen[i] < minBlockS && lastPos[i] >= 0 && cells.some((c) => fam(lastPos[i], c))) stickyPos[i] = lastPos[i];
           cand.push(i);
@@ -809,7 +815,12 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
             if (people[i].home.length) c += positions[j].requires.some((x) => people[i].home.includes(x)) ? -1500 : 3000;
             if (on[i]) {
               c += run[i] * 6;
-              if (fam(lastPos[i], j)) c += blockLen[i] < prefS ? -300 * lw : (blockLen[i] - prefS) * 25; else c += 120 * lw;
+              if (fam(lastPos[i], j)) c += blockLen[i] < prefS ? -300 * lw : (blockLen[i] - prefS) * 25;
+              else {
+                c += 120 * lw;
+                // People slide to one other position, not several. A third position before a break is a last resort.
+                if (runPos[i].length >= 2 && !runPos[i].some((q) => fam(q, j))) c += 1400 * lw;
+              }
             } else c -= Math.min(rest[i], 16) * 10;
             // Starting an assignment that will be cut short (a locked training session, the end of the shift or an event comes first) is avoided.
             if (!on[i] || !fam(lastPos[i], j)) {
@@ -856,9 +867,10 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
           if (assigned[i]) {
             const j = posOf[i];
             blockLen[i] = fam(lastPos[i], j) && on[i] ? blockLen[i] + 1 : 1;
+            if (on[i]) { if (!runPos[i].some((q) => fam(q, j))) { runPos[i].push(j); if (runPos[i].length === 3) triSlides++; } } else runPos[i] = [j];
             run[i] = on[i] ? run[i] + 1 : 1; on[i] = 1; rest[i] = 0; lastPos[i] = j; total[i]++; offRun[i] = 0; stats.assigned = (stats.assigned || 0) + 1;
           } else {
-            on[i] = 0; run[i] = 0; blockLen[i] = 0; rest[i] = rest[i] >= 1e6 ? 1e6 : rest[i] + 1; lastPos[i] = -1;
+            runPos[i] = []; on[i] = 0; run[i] = 0; blockLen[i] = 0; rest[i] = rest[i] >= 1e6 ? 1e6 : rest[i] + 1; lastPos[i] = -1;
             if (mealElig[i] && k >= wS[i] && k < wE[i]) { offRun[i]++; if (offRun[i] > mealBest[i]) mealBest[i] = offRun[i]; } else offRun[i] = 0;
             if (plan.blocked[i * T + k]) off[people[i].id] = 'OJT evaluation';
             else if (avail[i][k]) off[people[i].id] = 'Break';
@@ -884,7 +896,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
         }
         close();
       }
-      return { rows, vacancies, mealMissing, shortCount, spread: used.length ? Math.max(...used) - Math.min(...used) : 0 };
+      return { rows, vacancies, mealMissing, shortCount, triSlides, spread: used.length ? Math.max(...used) - Math.min(...used) : 0 };
     }
 
     // Choosing between alternative complete attempts, in the order of the priorities:
@@ -895,6 +907,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       if (rx !== ry) return rx < ry;
       // Very short stints (the shortest-allowed length not met) rank above small fairness differences.
       if (x.shortCount !== y.shortCount) return x.shortCount < y.shortCount;
+      if (x.triSlides !== y.triSlides) return x.triSlides < y.triSlides;
       const bx = Math.floor(x.spread / 30), by = Math.floor(y.spread / 30);
       if (bx !== by) return bx < by;
       if (x.mealMissing !== y.mealMissing) return x.mealMissing < y.mealMissing;
@@ -942,7 +955,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       let best = null, lastGain = 0;
       for (let r = 1; r <= attempts; r++) {
         stats.restarts++;
-        const res = fill(plan, r);
+        const res = fill(plan, r + (options.seedBase || 0));
         if (!best || better(res, best)) { best = res; lastGain = r; }
         if (!best.vacancies.some((v) => !v.optional) && best.mealMissing === 0 && best.shortCount === 0) break;
         // When every remaining vacancy is a proven shortage (fewer qualified, available people than positions at that moment), more restarts cannot cover it.
@@ -1010,7 +1023,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       const idx = new Map(ids.map((id, i) => [id, i]));
       const frame = () => ({
         pos: positions.map((q) => q.id), requires: positions.map((q) => q.requires), required: Array.from({ length: T }, (_, k) => positions.map((_, j) => !!req[j][k])), rows,
-        people: people.map((p) => ({ id: p.id, start: p.start, end: p.end, quals: p.quals, training: p.training, trainer: p.canTrain, os: p.os, home: p.home, maxRun: p.maxRun })),
+        people: people.map((p) => ({ id: p.id, start: p.start, end: p.end, quals: p.quals, training: p.training, trainer: p.canTrain, os: p.os, home: p.home, maxRun: p.maxRun, maxRunLate: p.lateFromM == null ? undefined : { from: clock(p.lateFromM), max: p.lateMax } })),
         events: people.flatMap((p) => p.events.map((e) => ({ id: p.id, start: clock(e.s), end: clock(e.e), type: e.type }))),
         rules: { max: R.maxRun, break: R.recovery, minBlock: R.minBlock, preferred: R.preferredBlock },
       });
@@ -1100,7 +1113,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
               const fwd = before === Y, left = fwd ? rest : restB;
               if (left > 0 && left < recP[yi]) continue;
               let run = len; if (fwd) { for (let k = b.s - 1; k >= 0 && holds(k, b.j, Y); k--) run++; } else { for (let k = b.e; k < T && holds(k, b.j, Y); k++) run++; }
-              if (run > maxRunS[yi]) continue;
+              if (run > runLimit(yi, b.e - 1)) continue;
               budget--;
               // If the person's time off sits next to a break, it simply lengthens that break; otherwise it is administrative or eLMS time.
               const nextTo = (k) => k >= 0 && k < T && (cellOf(k, X) || {}).off === 'Break';
@@ -1136,7 +1149,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     const out = {
       assignmentLengths: lengthHist,
       pos: positions.map((q) => q.id), requires: positions.map((q) => q.requires), required: Array.from({ length: T }, (_, k) => positions.map((_, j) => !!req[j][k])), rows: built.result.rows,
-      people: people.map((p) => ({ id: p.id, start: p.start, end: p.end, quals: p.quals, training: p.training, trainer: p.canTrain, os: p.os, home: p.home, maxRun: p.maxRun })),
+      people: people.map((p) => ({ id: p.id, start: p.start, end: p.end, quals: p.quals, training: p.training, trainer: p.canTrain, os: p.os, home: p.home, maxRun: p.maxRun, maxRunLate: p.lateFromM == null ? undefined : { from: clock(p.lateFromM), max: p.lateMax } })),
       events: people.flatMap((p) => p.events.map((e) => ({ id: p.id, start: clock(e.s), end: clock(e.e), type: e.type }))),
       rules: { max: R.maxRun, break: R.recovery, minBlock: R.minBlock, preferred: R.preferredBlock },
     };
@@ -1202,7 +1215,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     return m;
   };
   const trainTotal = (r) => ((r.training && r.training.trainees) || []).reduce((x, t) => x + t.achievedMinutes, 0);
-  function generate(input, options = {}) {
+  function generateOnce(input, options = {}) {
     const a = generateHome(input, options);
     if (options._strictOS !== undefined || a.status === 'invalid-input' || a.status === 'internal-error') return a;
     const ops = osOpsMinutes(a, input);
@@ -1220,6 +1233,24 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     }
     a.osNote = 'A supervisor works operational positions for ' + ops + ' minutes in total because required coverage or training could not be met without it.';
     return a;
+  }
+
+  // The search is seeded, so a different seed can find a better rotation. When a fully covered result still has a stint under the shortest
+  // allowed length, or training well below its goal, up to two more searches are made with other seeds and the best is kept. One short stint
+  // counts the same as 120 minutes of lost training. Only for rosters that can be fully covered (a roster that cannot be covered is not searched again).
+  const shortsOf = (r, input) => { const mb = (input.rules && input.rules.minBlock) ?? 30; return Object.entries(r.assignmentLengths || {}).reduce((x, [m, c]) => x + (+m < mb ? c : 0), 0); };
+  const goalOf = (input) => ((input.training && input.training.targetMinutes) ?? 180);
+  const scoreOf = (r, input) => 120 * shortsOf(r, input) - trainTotal(r);
+  function generate(input, options = {}) {
+    let best = generateOnce(input, options);
+    if (options.seedBase !== undefined || best.status !== 'complete') return best;
+    const learners = (best.training && best.training.trainees || []).length, want = learners * goalOf(input);
+    const needs = (r) => shortsOf(r, input) > 0 || (want > 0 && trainTotal(r) < 0.85 * want);
+    for (let k = 1; k <= 2 && needs(best); k++) {
+      const c = generateOnce(input, { ...options, seedBase: 1000 * k });
+      if (c.status === 'complete' && scoreOf(c, input) < scoreOf(best, input)) best = c;
+    }
+    return best;
   }
 
   const api = { generate, hungarian, maxMatching };
@@ -1266,6 +1297,8 @@ const comboId = (c) => c.id || c.parts.join(' + ');
 
 // Turns older saved data (a plain list of positions, HOU cover window) into posDefs/combos/splits. Idempotent.
 function migratePositions(d) {
+  // Closing-shift rule (shifts ending 23:00 get a break before the night changeover): on by default for air traffic control rosters that do not have it set yet.
+  if (d && d.referenceRules === true && d.closers === undefined) { d.closers = '23:00'; d.closeBreak = 45; d.closeMaxRun = 150; }
   if (!d || d.posDefs) return d;
   const ids = String(d.positions || '').split(',').map((s) => s.trim()).filter(Boolean);
   const defs = ids.map((id) => {
@@ -1392,6 +1425,22 @@ function toEngineInput(d, opts = {}) {
   // Away-from-position entries are clock times. On an overnight shift, times before the shift start belong to the next morning, so they move onto the shift's own timeline (25:00 = 01:00).
   const toTimeline = (p, hhmm) => { const m = mins(hhmm), s = mins(p.start), overnight = mins(p.end) <= s; const v = overnight && m < s ? m + 1440 : m; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
   const eventsFor = (id) => { const p = (d.people || []).find((x) => x.id === id) || {}; return (d.events || []).filter((e) => e.id === id && e.start && e.end).map((e) => { const a = toTimeline(p, e.start); let b = toTimeline(p, e.end); if (mins(b) <= mins(a)) b = String(Math.floor((mins(b) + 1440) / 60)).padStart(2, '0') + ':' + String((mins(b) + 1440) % 60).padStart(2, '0'); return { start: a, end: b, type: e.type || 'Event' }; }); };
+  // Closing shifts (for example those ending at 23:00) take over the positions at the night changeover. They are given a break ending at the
+  // changeover, and may then run past the usual duty limit until the shift ends (an exception to the usual "not normally over 2 hours").
+  const closerEnds = timeList(d.closers);
+  const closeAtM = d.closeAt ? mins(d.closeAt) : d.cover?.close ? mins(d.cover.close) : null;
+  const closeBreak = Math.max(0, Math.min(90, Math.round(+d.closeBreak || 45)));
+  const closeMax = Math.max(0, Math.min(240, Math.round(+d.closeMaxRun || 150)));
+  const isCloser = (p) => !org && closerEnds.length > 0 && closeAtM != null && closerEnds.includes(mins(p.end) % 1440) && !p.os;
+  const closeEvents = (p) => {
+    if (!isCloser(p)) return [];
+    const [ps, pe] = shift(p), at = closeAtM < ps ? closeAtM + 1440 : closeAtM, from = at - closeBreak;
+    if (!closeBreak || from < ps + 60 || at >= pe) return [];
+    const f = (v) => String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0');
+    return [{ start: f(from), end: f(at), type: 'Break' }];
+  };
+  const closeLate = (p) => { if (!isCloser(p)) return undefined; const [ps] = shift(p), at = closeAtM < ps ? closeAtM + 1440 : closeAtM; return { from: String(Math.floor(at / 60)).padStart(2, '0') + ':' + String(at % 60).padStart(2, '0'), max: closeMax }; };
+  if (people.some(isCloser)) note('approximation', 'Closing shifts ending ' + (d.closers || '') + ' get a ' + closeBreak + '-minute break ending at ' + (d.closeAt || d.cover?.close) + ', then may work up to ' + closeMax + ' minutes in a row until the shift ends. This is an exception to the usual duty limit. Confirm it against your facility policy.');
   const ref = org || !refRules ? { enabled: false, notes: [] } : refRules.applyReferenceCeilings(d);
   ref.notes.forEach((n) => note(n.severity, n.text));
   const cap = (v) => (ref.enabled || isHOU ? Math.min(v, ref.ceil || 120) : v);
@@ -1415,7 +1464,7 @@ function toEngineInput(d, opts = {}) {
     return {
       id: p.id, start: hhmm(s), end: hhmm(e), pre: pre(p), post: post(p),
       quals: candidate ? (p.quals || []).filter((q) => !isCic(q)) : (p.quals || []), training: trainingList, canTrain: !!p.trainer, trainOn: p.ojt && p.ojt.length ? p.ojt : null, trainingPaused: p.trainingOn === false,
-      os: !!p.os, home: p.os ? homeQuals : [], maxRun: dutyLimit(p), recovery: p.os ? d.osRules?.rest ?? 30 : d.break, events: eventsFor(p.id),
+      os: !!p.os, home: p.os ? homeQuals : [], maxRun: dutyLimit(p), recovery: p.os ? d.osRules?.rest ?? 30 : d.break, events: eventsFor(p.id).concat(closeEvents(p)), maxRunLate: closeLate(p),
     };
   });
 
@@ -1532,9 +1581,21 @@ function validateRotation(r, opts = {}) {
     for (const x of tl) {
       if (prev !== null && x.t === prev + slot) run += slot; else { run = slot; runStart = x.t; }
       maxSeen = Math.max(maxSeen, run);
-      const limit = p.maxRun ?? maxRun;
+      const lateAt = p.maxRunLate ? ((h) => { const [hh, mm] = h.split(':').map(Number); return hh * 60 + mm; })(p.maxRunLate.from) : null;
+      const limit = lateAt !== null && runStart >= lateAt ? Math.max(p.maxRun ?? maxRun, p.maxRunLate.max) : p.maxRun ?? maxRun;
       if (run > limit) violations.push(`${p.id} on duty ${run} min (limit ${limit}) ending ${clock(x.t + slot)}`);
       prev = x.t;
+    }
+    // Sliding: a person moves to one other position, not several, before a break. Three or more in one stretch is flagged (allowed only as a last resort).
+    {
+      let seen = [], start = null, prevT = null;
+      const flush = () => { if (seen.length >= 3) warnings.push(`${p.id} works ${seen.length} different positions (${seen.map((j) => r.pos[j]).join(', ')}) in one stretch starting ${clock(start)}`); };
+      for (const x of tl) {
+        if (prevT === null || x.t !== prevT + slot) { flush(); seen = []; start = x.t; }
+        if (!seen.some((j) => j === x.j || famOf(j, x.j))) seen.push(x.j);
+        prevT = x.t;
+      }
+      flush();
     }
     // Same-position blocks for short-assignment check
     let cur = null;
@@ -1676,7 +1737,7 @@ const clk=t=>String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padSta
 const mk=(positions,rows,max=120)=>({positions,profile:'Generic',pre:0,post:0,max,break:30,preferred:60,mealRules:{min:30,preferred:60},events:[],priorities:[],
  people:rows.map(([id,s,e,q,tr,t])=>({id,start:s,end:e,quals:q.split(','),training:tr?tr.split(','):[],trainer:!!t,os:false,ojt:[],active:true}))});
 
-const atcBase=(facility,positions,people)=>({facility,positions,profile:'Generic',pre:15,post:15,noPre:'05:30, 22:30',noPost:'',max:120,break:30,preferred:60,mealRules:{min:30,preferred:60},events:[],priorities:[],referenceRules:true,osRules:{rest:30,post:15,limit:120},
+const atcBase=(facility,positions,people)=>({facility,positions,profile:'Generic',pre:15,post:15,noPre:'05:30, 22:30',noPost:'',max:120,break:30,preferred:60,mealRules:{min:30,preferred:60},events:[],priorities:[],referenceRules:true,closers:'23:00',closeBreak:45,closeMaxRun:150,osRules:{rest:30,post:15,limit:120},
  lanes:[{name:'Day',start:'06:00',end:'14:00'}],
  people:people.map(([id,kind,q,tr,ojt])=>({id,start:'06:00',end:'14:00',quals:q.split(','),training:tr?tr.split(','):[],trainer:kind==='i',os:kind==='o',ojt:ojt?ojt.split(','):[],active:true}))});
 const TRACON_POS='Radar North,Radar South,Radar East,Radar West,Assist/Coordinator,CIC';
@@ -1710,14 +1771,14 @@ try{const t=localStorage.getItem(KEY);if(t)S.data=R.adapter.migratePositions(JSO
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.data));S.savedAt=Date.now()}catch(e){S.noStore=true}};
 // The generated rotation (including hand edits) and the open tab are kept too, so a refresh puts everything back where it was.
 const dataSig=()=>{try{return JSON.stringify(S.data)}catch(e){return''}};
-const saveRes=()=>{try{if(!S.res){localStorage.removeItem(KEY+'-res');return}localStorage.setItem(KEY+'-res',JSON.stringify({build:'25',sig:S.sigAtGen,dataAt:S.dataAt,res:S.res,ms:S.ms}));S.savedAt=Date.now()}catch(e){S.noStore=true}};
-function restoreRes(){try{const s=JSON.parse(localStorage.getItem(KEY+'-res')||'null');if(!s||s.build!=='25'||!s.res||!s.dataAt)return false;const c=R.adapter.toEngineInput(clone(JSON.parse(s.dataAt)));if(!c.input)return false;
+const saveRes=()=>{try{if(!S.res){localStorage.removeItem(KEY+'-res');return}localStorage.setItem(KEY+'-res',JSON.stringify({build:'26',sig:S.sigAtGen,dataAt:S.dataAt,res:S.res,ms:S.ms}));S.savedAt=Date.now()}catch(e){S.noStore=true}};
+function restoreRes(){try{const s=JSON.parse(localStorage.getItem(KEY+'-res')||'null');if(!s||s.build!=='26'||!s.res||!s.dataAt)return false;const c=R.adapter.toEngineInput(clone(JSON.parse(s.dataAt)));if(!c.input)return false;
  S.res=s.res;S.ms=s.ms||0;S.conv=c;S.sigAtGen=s.sig;S.dataAt=s.dataAt;S.stale=dataSig()!==s.sig;S.hist=[];S.fut=[];check();return true}catch(e){return false}}
 const SKEY=KEY+'-saved',savedList=()=>{try{const a=JSON.parse(localStorage.getItem(SKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 function putSaved(a){try{localStorage.setItem(SKEY,JSON.stringify(a));return true}catch(e){S.msg='This browser would not let RosterIQ save that. It may be out of space, or in private mode.';return false}}
-function saveAs(name){name=cleanName(name)||'Roster';const a=savedList().filter(x=>x.name!==name);a.unshift({name,at:Date.now(),data:S.data,res:S.res&&!S.stale?S.res:null,sig:S.sigAtGen,dataAt:S.dataAt,ms:S.ms,build:'25'});S.msg='';if(putSaved(a.slice(0,24)))S.boardMsg='';return a.length}
+function saveAs(name){name=cleanName(name)||'Roster';const a=savedList().filter(x=>x.name!==name);a.unshift({name,at:Date.now(),data:S.data,res:S.res&&!S.stale?S.res:null,sig:S.sigAtGen,dataAt:S.dataAt,ms:S.ms,build:'26'});S.msg='';if(putSaved(a.slice(0,24)))S.boardMsg='';return a.length}
 function loadSaved(i){const x=savedList()[i];if(!x)return;S.data=R.adapter.migratePositions(clone(x.data));save();S.selChip=null;S.boardMsg='';S.msg='';
- if(x.res&&x.build==='25'&&x.dataAt){const c=R.adapter.toEngineInput(clone(JSON.parse(x.dataAt)));if(c.input){S.res=x.res;S.ms=x.ms||0;S.conv=c;S.sigAtGen=x.sig;S.dataAt=x.dataAt;S.stale=dataSig()!==x.sig;S.hist=[];S.fut=[];check();saveRes();return go('rotation')}}
+ if(x.res&&x.build==='26'&&x.dataAt){const c=R.adapter.toEngineInput(clone(JSON.parse(x.dataAt)));if(c.input){S.res=x.res;S.ms=x.ms||0;S.conv=c;S.sigAtGen=x.sig;S.dataAt=x.dataAt;S.stale=dataSig()!==x.sig;S.hist=[];S.fut=[];check();saveRes();return go('rotation')}}
  gen()}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const hue=id=>Math.round(S.res.people.findIndex(p=>p.id===id)*137.5)%360;
@@ -1877,6 +1938,8 @@ function osReport(){const r=S.res;if(!r)return [];const out=[];
  r.people.filter(p=>p.os).forEach(p=>{let home=0,other=0;const where={};r.rows.forEach(row=>{row.a.forEach((x,j)=>{if(x===p.id){const isHome=(p.home||[]).length?(r.requires[j]||[]).some(q=>p.home.includes(q)):true;if(isHome)home+=15;else{other+=15;where[r.pos[j]]=(where[r.pos[j]]||0)+15}}})});out.push({id:p.id,home,other,where,homeNames:p.home||[]})});return out}
 
 function reliefRule(){const d=S.data;return `<div class="grule"><div><b>Shifts that start by relieving someone (no pre-duty briefing)</b><div class="sub">Start times, separated by commas. People on these shifts are assignable right away. Everyone else gets the pre-duty time above for briefing first.</div></div><div class="row" style="grid-column:2/4"><input type="text" data-g="noPre" value="${esc(d.noPre||'')}" placeholder="05:30, 22:30" style="width:100%;max-width:170px;min-width:0"></div></div><div class="grule"><div><b>Shifts that skip the end-of-shift power-down</b><div class="sub">Start times, separated by commas. Leave empty if every shift powers down before it ends.</div></div><div class="row" style="grid-column:2/4"><input type="text" data-g="noPost" value="${esc(d.noPost||'')}" placeholder="none" style="width:100%;max-width:170px;min-width:0"></div></div>`}
+function closeRule(){const d=S.data,sel=(k,opts,v)=>`<select data-g="${k}" data-num="1">${opts.map(([x,l])=>`<option value="${x}" ${+v===x?'selected':''}>${l}</option>`).join('')}</select>`;
+ return `<div class="grule"><div><b>Closing shifts: break before the night changeover</b><div class="sub">Shifts that end at these times take over the positions at the changeover. They get a break ending at the changeover, then may work longer in a row until the shift ends. Leave empty to turn this off. Founder-provided, not verified policy: confirm it against your facility rules.</div></div><div class="row" style="grid-column:2/4;gap:8px"><label class="sub">Shifts ending<input type="text" data-g="closers" value="${esc(d.closers||'')}" placeholder="23:00" style="width:100%;max-width:120px;min-width:0"></label><label class="sub">Changeover<input type="text" data-g="closeAt" value="${esc(d.closeAt||'')}" placeholder="${esc((d.cover&&d.cover.close)||'20:30')}" style="width:100%;max-width:90px;min-width:0"></label><label class="sub">Break${sel('closeBreak',[[30,'30 min'],[45,'45 min'],[60,'60 min']],d.closeBreak??45)}</label><label class="sub">Longest run after${sel('closeMaxRun',[[120,'120 min'],[135,'135 min'],[150,'150 min'],[180,'180 min']],d.closeMaxRun??150)}</label></div></div>`}
 function lengthRule(){const v=S.data.lengthStrength||'strong';return `<div class="grule"><div><b>How firmly to hold the preferred assignment length</b><div class="sub">Higher settings avoid short and odd-length assignments more strongly. Required positions, training and meals still come first.</div></div><div class="row" style="grid-column:2/4"><select data-lens>${[['normal','Normal'],['strong','Strong'],['very strong','Very strong']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select></div></div>`}
 
 const REFUSE={generator:['Built into the generator','p-ok'],'day-check':['Checked on today\u2019s rotation','p-ok'],'pattern-check':['Checked on shift data you paste','p-warn'],listed:['Listed only, not enforced','']};
@@ -1892,7 +1955,7 @@ function refSection(){const RR=R.reference,on=S.data.referenceRules===true||(S.d
 function viewGuidelines(){if(!S.data)return setupHtml();const d=S.data,src=d.sources||{},exc=(getv(d,'osRules.limit')??120)>(d.max??90);
  return `<div class="banner warn"><b>Informational note.</b> These values are starting points you choose. RosterIQ does not verify them against any regulation, contract or policy. Use the Source box to record where each one comes from.</div>`+
  `<div class="card" style="margin-bottom:12px"><b>Priorities, in order</b><ol class="sub" style="margin:6px 0 0 18px"><li><b>Hard limits, never broken:</b> qualifications, longest time on one position, minimum break, shift hours</li><li><b>Staff every required position</b> (for example LC, GC, CD, CIC)</li><li><b>Training:</b> planned right after required coverage and given up only where it would leave a required position open</li><li><b>Fair and equal time off</b> between people</li><li><b>Meal break</b> between the 4th and 6th hour of the shift</li><li><b>Assignment lengths:</b> preferred length held, short assignments avoided</li><li><b>Lowest-priority positions</b> (for example HC) staffed only with people who are free</li></ol><span class="sub">A lower item never overrides a higher one. Items 4 to 6 are judged when the generator compares its attempts and when it places each person, so they are held firmly but not as absolute rules.</span></div>`+
- G.map(([n,items])=>`<details class="acc" data-acc="g:${n}" ${accOpen('g:'+n,n==='Duty and breaks')}><summary><b>${n}</b> <span class="sub">${items.length} setting${items.length===1?'':'s'}. Tap to open.</span></summary><div class="card">`+(n==='Duty and breaks'?lengthRule()+reliefRule():'')+items.map(([k,l,u,h,def,mn,mx,st])=>`<div class="grule"><div><b>${l}</b><div class="sub">${h}</div></div><div class="row">${gInput(k,getv(d,k)??def,mn,mx,st)} <span class="sub">${u}</span></div><input type="text" data-src="${k}" value="${esc(src[k]||'')}" placeholder="Source (e.g. MOU section 4)" size="24"></div>`).join('')+
+ G.map(([n,items])=>`<details class="acc" data-acc="g:${n}" ${accOpen('g:'+n,n==='Duty and breaks')}><summary><b>${n}</b> <span class="sub">${items.length} setting${items.length===1?'':'s'}. Tap to open.</span></summary><div class="card">`+(n==='Duty and breaks'?lengthRule()+reliefRule()+closeRule():'')+items.map(([k,l,u,h,def,mn,mx,st])=>`<div class="grule"><div><b>${l}</b><div class="sub">${h}</div></div><div class="row">${gInput(k,getv(d,k)??def,mn,mx,st)} <span class="sub">${u}</span></div><input type="text" data-src="${k}" value="${esc(src[k]||'')}" placeholder="Source (e.g. MOU section 4)" size="24"></div>`).join('')+
   (n.startsWith('Supervisors')?homeRule():'')+
   (n.startsWith('Supervisors')?`<div class="grule"><div><b>Exception authorized by</b><div class="sub">${exc?'<span class="warn">Required when the supervisor limit is longer than the standard limit.</span>':'Optional when there is no exception.'}</div></div><input type="text" data-g="osRules.authorizedBy" value="${esc(getv(d,'osRules.authorizedBy')||'')}" placeholder="Name, role and date" size="24"><span></span></div>`:'')+'</div></details>').join('')+
  `<div class="row" style="margin-top:16px"><button class="btn" id="regen">Apply and generate rotation</button><button class="btn g" id="gdefaults">Reset to defaults</button>${S.stale?'<b class="warn">Guidelines changed — generate again.</b>':''}</div>`+refSection()}
@@ -1974,7 +2037,7 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 25 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 26 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
  const saveNote=S.noStore?`<div class="banner bad noprint"><b>This browser is not saving.</b> Private browsing or a preview window blocks it, so a refresh will clear your work. Open the RosterIQ web address in Safari or Chrome (or add it to your home screen), or use Setup, Export, to keep a copy.</div>`:'';
  $('#app').innerHTML=saveNote+`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn g" id="saveas">Save as…</button><button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+(S.data&&S.savedAt&&!S.noStore?`<div class="sub noprint" style="margin:-6px 0 8px">Saved on this device at ${new Date(S.savedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}. A refresh keeps your people, shifts and rotation.${S.savedNote?' <b>'+esc(S.savedNote)+'</b>':''}</div>`:'')+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
