@@ -764,7 +764,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       const blockLen = new Int32Array(n), lastPos = new Int16Array(n).fill(-1), total = new Int32Array(n);
       const offRun = new Int32Array(n), mealBest = new Int32Array(n);
       const chainFrom = people.map((_, i) => { const c = new Int32Array(T + 1); for (let k = T - 1; k >= 0; k--) c[k] = plan.role[i * T + k] ? c[k + 1] + 1 : 0; return c; });
-      const lw = Math.max(0.5, Math.min(3, +R.lengthWeight || 1));
+      const lw = Math.max(0.5, Math.min(6, +R.lengthWeight || 1));
       const availRun = people.map((_, i) => { const a = new Int32Array(T + 1); for (let k = T - 1; k >= 0; k--) a[k] = avail[i][k] ? a[k + 1] + 1 : 0; return a; });
       const nextLock = people.map((_, i) => { const nx = new Int32Array(T).fill(-1); let nxt = -1; for (let k = T - 1; k >= 0; k--) { nx[k] = nxt; if (plan.role[i * T + k]) nxt = k; } return nx; });
       const mealNeed = S(meal.min), mealPref = S(meal.preferred);
@@ -900,7 +900,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       return x.spread < y.spread;
     };
 
-    function build(noTrain, noSlots) {
+    function build(noTrain, noSlots, quick = false) {
       let planned;
       if (noTrain || !tr.enabled) planned = { plan: emptyPlan(), report: new Map() };
       else {
@@ -920,16 +920,33 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
         }
       }
       const { plan, report } = planned;
-      let best = null;
-      const attempts = options.restarts ?? (n * T * P <= 3000 ? 120 : n * T * P <= 20000 ? 60 : n * T * P <= 200000 ? 6 : 2);
+      return { plan, report, result: fillBest(plan, quick ? Math.min(attemptsFull, 100) : attemptsFull) };
+    }
+    const provenCache = new Map();
+    function provenShort(k) {
+      if (!provenCache.has(k)) {
+        const adj = [];
+        for (let j = 0; j < P; j++) if (req[j][k] && !positions[j].optional) adj.push(people.map((_, i) => i).filter((i) => qualOK[i][j] && avail[i][k]));
+        provenCache.set(k, maxMatching(adj, n) < adj.length);
+      }
+      return provenCache.get(k);
+    }
+    // Fills a training plan with many seeded restarts and keeps the best. Deterministic.
+    function fillBest(plan, attempts, final = false) {
+      // A fixed ceiling on the number of fills for the whole run (not time), so a hard roster cannot take minutes. The last, chosen plan is always filled in full.
+      if (!final) attempts = Math.min(attempts, Math.max(12, 900 - stats.restarts));
+      let best = null, lastGain = 0;
       for (let r = 1; r <= attempts; r++) {
         stats.restarts++;
         const res = fill(plan, r);
-        if (!best || better(res, best)) best = res;
+        if (!best || better(res, best)) { best = res; lastGain = r; }
         if (!best.vacancies.some((v) => !v.optional) && best.mealMissing === 0 && best.shortCount === 0) break;
+        // When every remaining vacancy is a proven shortage (fewer qualified, available people than positions at that moment), more restarts cannot cover it.
+        if (r >= 12 && best.vacancies.some((v) => !v.optional) && best.vacancies.filter((v) => !v.optional).every((v) => provenShort(v.k))) break;
       }
-      return { plan, report, result: best };
+      return best;
     }
+    const attemptsFull = options.restarts ?? (n * T * P <= 3000 ? 120 : n * T * P <= 20000 ? 180 : n * T * P <= 200000 ? 24 : 2);
 
     let built = build(false, null);
     // Training gives way only where it actually costs coverage. Vacancies that exist even with no training at all
@@ -937,7 +954,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
     const reqVac = (b) => b.result.vacancies.filter((v) => !v.optional);
     let baseline = null;
     if (built.plan.sessions.length && reqVac(built).length) {
-      baseline = build(true, null);
+      baseline = build(true, null, true);
       const baseKeys = new Set(reqVac(baseline).map((v) => v.k + ':' + v.j));
       const fine = (b) => reqVac(b).length <= baseKeys.size;
       const trained = (b) => { const vs = [...b.report.values()]; const tot = vs.reduce((x, v) => x + v.achievedMinutes, 0); const floor = vs.length ? Math.min(...vs.map((v) => Math.min(1, v.achievedMinutes / Math.max(1, v.targetMinutes)))) : 1; return Math.floor(floor * 1000) * 100000 + tot; };
@@ -946,11 +963,11 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       // Of all the plans that cost no coverage, keep the one with the most training. Training is dropped completely only if none exists.
       const attempt = (goal, lo = -7, hi = 1, maxRounds = 6) => {
         tr.targetMinutes = goal;
-        const ns = new Set(); let cand = goal === fullGoal ? built : build(false, null), rounds = 0;
+        const ns = new Set(); let cand = goal === fullGoal ? built : build(false, null, true), rounds = 0;
         while (!fine(cand) && rounds < maxRounds) {
           rounds++;
           for (const v of reqVac(cand).filter((x) => !baseKeys.has(x.k + ':' + x.j))) for (let d = lo; d <= hi; d++) ns.add(v.k + d);
-          cand = build(false, ns);
+          cand = build(false, ns, true);
         }
         return cand;
       };
@@ -972,6 +989,7 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
           for (const v of built.report.values()) { v.targetMinutes = fullGoal; v.reason = 'Part of the daily goal: planning more would leave a required position uncovered. ' + (v.reason || ''); }
         }
       } else { built = baseline; stats.trainingDropped = true; }
+      if (attemptsFull > 100) built = { plan: built.plan, report: built.report, result: fillBest(built.plan, attemptsFull, true) };
     }
 
     // ---- Repair of short assignments ------------------------------------------------------------
@@ -1020,24 +1038,33 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
       };
       const swap = (k, X, Y) => { const row = rows[k], cx = cellOf(k, X), cy = cellOf(k, Y); if (cx.j !== undefined) row.a[cx.j] = Y; else row.off[Y] = cx.off; if (cy.j !== undefined) row.a[cy.j] = X; else row.off[X] = cy.off; if (cx.j !== undefined) delete row.off[Y]; if (cy.j !== undefined) delete row.off[X]; };
       if (validate && minBlockS > 1 && n * T <= 40000) {
-        let best = quality(), budget = 600;
+        let best = quality(), budget = 6000;
         if (!best.viol) {
           for (let pass = 0; pass < 6 && budget > 0; pass++) {
             let changed = false;
-            for (const b of shortBlocks()) {
+            for (const b0 of shortBlocks()) {
               if (budget <= 0) break;
-              const X = people[b.i].id;
-              for (let y = 0; y < n && budget > 0; y++) {
-                if (y === b.i) continue;
-                const Y = people[y].id; let ok = true;
-                for (let k = b.s; k < b.e && ok; k++) { const cx = cellOf(k, X), cy = cellOf(k, Y); if (!cx || cx.j === undefined || !cy || (cy.j === undefined && cy.off !== 'Break')) ok = false; }
-                if (!ok) continue;
-                budget--;
-                for (let k = b.s; k < b.e; k++) swap(k, X, Y);
-                const q = quality();
-                if (options.debugRepair) { const rs = q.viol ? 'viol' : q.shorts >= best.shorts ? 'noshort' : q.other > best.other ? 'other' : q.meals > best.meals ? 'meal' : q.spread > best.spread ? 'spread' : 'ok'; stats.rej = stats.rej || {}; stats.rej[rs] = (stats.rej[rs] || 0) + 1; }
-                if (!q.viol && q.shorts < best.shorts && q.other <= best.other && q.meals <= best.meals && q.spread <= best.spread) { best = q; changed = true; repaired++; break; }
-                for (let k = b.s; k < b.e; k++) swap(k, X, Y);
+              const X = people[b0.i].id;
+              // Swap the short stint, and where that alone does not work, a wider stretch around it (up to an hour either side),
+              // with any other person. Widening lets one person take over a neighbouring stint as well, which merges short stints into long ones.
+              const spans = [];
+              for (let a = 0; a <= 4; a++) for (let c = 0; c <= 4; c++) spans.push([a, c]);
+              spans.sort((p, q) => (p[0] + p[1]) - (q[0] + q[1]));
+              let fixed = false;
+              for (const [da, dc] of spans) {
+                if (fixed || budget <= 0) break;
+                const bs = Math.max(0, b0.s - da), be = Math.min(T, b0.e + dc);
+                for (let y = 0; y < n && budget > 0 && !fixed; y++) {
+                  if (y === b0.i) continue;
+                  const Y = people[y].id; let ok = true;
+                  for (let k = bs; k < be && ok; k++) { const cx = cellOf(k, X), cy = cellOf(k, Y); if (!cx || !cy || (cx.j === undefined && cx.off !== 'Break') || (cy.j === undefined && cy.off !== 'Break')) ok = false; else if (cx.j === undefined && cy.j === undefined) ok = false; }
+                  if (!ok) continue;
+                  budget--;
+                  for (let k = bs; k < be; k++) swap(k, X, Y);
+                  const q = quality();
+                  if (!q.viol && q.shorts < best.shorts && q.other <= best.other && q.meals <= best.meals && q.spread <= best.spread + 1) { best = q; changed = true; repaired++; fixed = true; break; }
+                  for (let k = bs; k < be; k++) swap(k, X, Y);
+                }
               }
             }
             if (!changed) break;
@@ -1052,8 +1079,10 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
             if (budget <= 0) break;
             const X = people[b.i].id, len = b.e - b.s;
             const holder = (k, j) => { const c = rows[k] && rows[k].a[j]; return typeof c === 'string' ? c : null; };
+            const holds = (k, j, id) => { const c = rows[k] && rows[k].a[j]; return c === id || (Array.isArray(c) && c.includes(id)); };
+            const holderAny = (k, j) => { const c = rows[k] && rows[k].a[j]; return typeof c === 'string' ? c : Array.isArray(c) ? c[0] : null; };
             const tries = [];
-            const before = b.s > 0 ? holder(b.s - 1, b.j) : null, after = b.e < T ? holder(b.e, b.j) : null;
+            const before = b.s > 0 ? holderAny(b.s - 1, b.j) : null, after = b.e < T ? holderAny(b.e, b.j) : null;
             if (before && before !== X) tries.push(before);
             if (after && after !== X && after !== before) tries.push(after);
             for (const Y of tries) {
@@ -1066,11 +1095,14 @@ R.engine=(function(){const module={exports:{}};const exports=module.exports;
               let restB = 0; for (let k = b.s - 1; k >= 0 && (cellOf(k, Y) || {}).off === 'Break'; k--) restB++;
               const fwd = before === Y, left = fwd ? rest : restB;
               if (left > 0 && left < recP[yi]) continue;
-              let run = len; if (fwd) { for (let k = b.s - 1; k >= 0 && holder(k, b.j) === Y; k--) run++; } else { for (let k = b.e; k < T && holder(k, b.j) === Y; k++) run++; }
+              let run = len; if (fwd) { for (let k = b.s - 1; k >= 0 && holds(k, b.j, Y); k--) run++; } else { for (let k = b.e; k < T && holds(k, b.j, Y); k++) run++; }
               if (run > maxRunS[yi]) continue;
               budget--;
+              // If the person's time off sits next to a break, it simply lengthens that break; otherwise it is administrative or eLMS time.
+              const nextTo = (k) => k >= 0 && k < T && (cellOf(k, X) || {}).off === 'Break';
+              const xOff = nextTo(b.s - 1) || nextTo(b.e) ? 'Break' : 'Admin / eLMS';
               const saved = []; for (let k = b.s; k < b.e; k++) saved.push([rows[k].a[b.j], rows[k].off[X], rows[k].off[Y]]);
-              for (let k = b.s; k < b.e; k++) { rows[k].a[b.j] = Y; delete rows[k].off[Y]; rows[k].off[X] = 'Admin / eLMS'; }
+              for (let k = b.s; k < b.e; k++) { rows[k].a[b.j] = Y; delete rows[k].off[Y]; rows[k].off[X] = xOff; }
               const q = quality();
               if (!q.viol && q.shorts < best.shorts && q.meals <= best.meals && q.other <= best.other) { best = q; absorbed++; repaired++; break; }
               for (let k = b.s; k < b.e; k++) { rows[k].a[b.j] = saved[k - b.s][0]; delete rows[k].off[X]; if (saved[k - b.s][1] !== undefined) rows[k].off[X] = saved[k - b.s][1]; rows[k].off[Y] = saved[k - b.s][2]; }
@@ -1386,7 +1418,7 @@ function toEngineInput(d, opts = {}) {
   // --- rules, meals, training ---
   const m = d.mealRules || {};
   const rules = {
-    maxRun: cap(d.max), recovery: d.break, minBlock: d.minBlock ?? 30, preferredBlock: d.preferred ?? 60, lengthWeight: { normal: 1, strong: 1.5, 'very strong': 2 }[d.lengthStrength] ?? 1.5,
+    maxRun: cap(d.max), recovery: d.break, minBlock: d.minBlock ?? 30, preferredBlock: d.preferred ?? 60, lengthWeight: { normal: 1.5, strong: 3, 'very strong': 4.5 }[d.lengthStrength] ?? 3,
     meal: { enabled: true, min: m.min ?? 30, preferred: m.preferred ?? 60, from: 180, to: 360, minShift: 0 },
   };
   const trainingOn = d.autoOJT !== false && d.philosophy094 !== 'coverage' && peopleOut.some((p) => p.training.length);
@@ -1912,7 +1944,7 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 22 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 23 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
  $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
 const snap=()=>JSON.stringify(S.res.rows);
