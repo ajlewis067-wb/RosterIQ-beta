@@ -50,6 +50,10 @@ select,input[type=time],input[type=text],input[type=number]{font:inherit;color:v
 @media(max-width:780px){.shell{grid-template-columns:1fr}.nav{position:fixed;top:auto;bottom:0;left:0;right:0;height:auto;flex-direction:row;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:9}.nav .logo,.nav .sp,.nav small{display:none}.nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 8px;min-height:48px}main{padding:16px 14px 90px}}
 	.scroll table input[type=time]{width:112px}.scroll table input[type=text]{max-width:170px}.areahead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:26px 0 10px}.grule{display:grid;grid-template-columns:1fr auto 210px;gap:14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.grule:last-child{border:0}
 @media(max-width:780px){.grule{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:22px}.card{padding:12px}.nav button svg{width:20px;height:20px}}
+small.cmb{display:block;font-size:10.5px;font-weight:600;opacity:.8;margin-top:1px;letter-spacing:.2px}
+.chip{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}.chip.touchdrag{opacity:.35}
+.tghost{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-60%) scale(1.15);box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:.95}
+.selbar{position:sticky;top:8px;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:8px 0;border-radius:18px;background:var(--panel);border:1px solid var(--accent);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 @media print{.nav,.top .row,.noprint{display:none!important}.shell{display:block}.scroll{max-height:none;overflow:visible;border:0}main{padding:0}td.p.same{color:transparent!important}}
 
 /* ---- Bubble theme: rounded, soft and playful ---- */
@@ -1703,33 +1707,56 @@ const TPL={blank:{n:'Blank, start from scratch',d:'Your own positions and people
  hosp:{n:'Hospital ward',d:'Twelve-hour day shift across triage and wards.',f:()=>mk('Triage,Ward A,Ward B,Charge',[['Rivera','07:00','19:00','Triage,Ward A,Ward B,Charge',0,1],['Chen','07:00','19:00','Triage,Ward A,Ward B'],['Okafor','07:00','19:00','Ward A,Ward B,Charge'],['Patel','07:00','19:00','Triage,Ward A'],['Novak','07:00','19:00','Ward A,Ward B'],['Silva','07:00','19:00','Triage,Ward B'],['Kim','07:00','19:00','Ward A','Triage']],120)}};
 let S={pmsg:'',paste:'',imp:null,data:null,res:null,conv:null,v:null,ms:0,view:'rotation',stale:false,hist:[],fut:[],msg:''};
 try{const t=localStorage.getItem(KEY);if(t)S.data=R.adapter.migratePositions(JSON.parse(t))}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.data))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S.data));S.savedAt=Date.now()}catch(e){S.noStore=true}};
+// The generated rotation (including hand edits) and the open tab are kept too, so a refresh puts everything back where it was.
+const dataSig=()=>{try{return JSON.stringify(S.data)}catch(e){return''}};
+const saveRes=()=>{try{if(!S.res){localStorage.removeItem(KEY+'-res');return}localStorage.setItem(KEY+'-res',JSON.stringify({build:'25',sig:S.sigAtGen,dataAt:S.dataAt,res:S.res,ms:S.ms}));S.savedAt=Date.now()}catch(e){S.noStore=true}};
+function restoreRes(){try{const s=JSON.parse(localStorage.getItem(KEY+'-res')||'null');if(!s||s.build!=='25'||!s.res||!s.dataAt)return false;const c=R.adapter.toEngineInput(clone(JSON.parse(s.dataAt)));if(!c.input)return false;
+ S.res=s.res;S.ms=s.ms||0;S.conv=c;S.sigAtGen=s.sig;S.dataAt=s.dataAt;S.stale=dataSig()!==s.sig;S.hist=[];S.fut=[];check();return true}catch(e){return false}}
+const SKEY=KEY+'-saved',savedList=()=>{try{const a=JSON.parse(localStorage.getItem(SKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+function putSaved(a){try{localStorage.setItem(SKEY,JSON.stringify(a));return true}catch(e){S.msg='This browser would not let RosterIQ save that. It may be out of space, or in private mode.';return false}}
+function saveAs(name){name=cleanName(name)||'Roster';const a=savedList().filter(x=>x.name!==name);a.unshift({name,at:Date.now(),data:S.data,res:S.res&&!S.stale?S.res:null,sig:S.sigAtGen,dataAt:S.dataAt,ms:S.ms,build:'25'});S.msg='';if(putSaved(a.slice(0,24)))S.boardMsg='';return a.length}
+function loadSaved(i){const x=savedList()[i];if(!x)return;S.data=R.adapter.migratePositions(clone(x.data));save();S.selChip=null;S.boardMsg='';S.msg='';
+ if(x.res&&x.build==='25'&&x.dataAt){const c=R.adapter.toEngineInput(clone(JSON.parse(x.dataAt)));if(c.input){S.res=x.res;S.ms=x.ms||0;S.conv=c;S.sigAtGen=x.sig;S.dataAt=x.dataAt;S.stale=dataSig()!==x.sig;S.hist=[];S.fut=[];check();saveRes();return go('rotation')}}
+ gen()}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const hue=id=>Math.round(S.res.people.findIndex(p=>p.id===id)*137.5)%360;
-function gen(){const c=R.adapter.toEngineInput(clone(S.data));if(!c.input){S.msg=c.error;S.res=null;return go('setup')}
- const t0=performance.now();S.res=R.engine.generate(c.input);S.ms=performance.now()-t0;S.conv=c;S.stale=false;S.hist=[];S.fut=[];S.msg='';check();go('rotation')}
+function gen(){const c=R.adapter.toEngineInput(clone(S.data));if(!c.input){S.msg=c.error;S.res=null;saveRes();return go('setup')}
+ const t0=performance.now();S.res=R.engine.generate(c.input);S.ms=performance.now()-t0;S.conv=c;S.stale=false;S.hist=[];S.fut=[];S.msg='';S.sigAtGen=dataSig();S.dataAt=S.sigAtGen;check();saveRes();go('rotation')}
 function check(){S.v=R.validator.validateRotation(S.res,{trainingTarget:S.conv.input.training.targetMinutes,longBreak:S.data.flagBreak??60})}
 function load(d,v){S.data=R.adapter.migratePositions(d);save();S.res=null;S.v=null;S.msg='';if(!S.data.people.length){S.view='team';return render()}gen()}
-function go(v){S.view=v;render()}
+function go(v){S.view=v;S.savedNote='';try{localStorage.setItem(KEY+'-ui',JSON.stringify({view:v}))}catch(e){}render()}
 const STAT={complete:['ok','Complete','Every required position is covered and every rule check passed.'],'insufficient-staffing':['bad','Staffing shortage','There are not enough qualified people at some times. The shortage is proven, and the rest of the rotation is valid.'],'partial-not-proven':['warn','Partial rotation','Some positions could not be filled. That is not proof it is impossible.'],'internal-error':['bad','Check failed','The independent rule check disagreed with the generator. Do not use this rotation.'],'invalid-input':['bad','Cannot generate','The roster is incomplete.']};
 function kpis(){const r=S.res,v=S.v,req=r.required.flat().filter(Boolean).length,cov=req?Math.round(100*(req-r.uncovered.length)/req):100,
  tr=r.training.trainees,ach=tr.reduce((s,t)=>s+t.achievedMinutes,0),tg=tr.reduce((s,t)=>s+t.targetMinutes,0);
  const k=(n,l,x='')=>`<div class="card kpi"><span>${l}</span><b>${n}</b>${x}</div>`;
- return `<div class="kpis">${k(cov+'%','Coverage')}${k(tg?Math.round(100*ach/tg)+'%':'—','Training goal',tg?`<div class="bar"><i style="width:${Math.min(100,100*ach/tg)}%"></i></div>`:'')}${k(v.metrics.longestBreak+' min','Longest time off position')}${k(v.violations.length?`<span class="pill p-bad">${v.violations.length} conflicts</span>`:'<span class="pill p-ok">Clear</span>','Rule check')}${k(S.ms<10?'<10 ms':Math.round(S.ms)+' ms','Generated in')}</div>`}
+ return `<div class="kpis">${k(cov+'%','Coverage')}${k(tg?Math.round(100*ach/tg)+'%':'—','Training goal',tg?`<div class="bar"><i style="width:${Math.min(100,100*ach/tg)}%"></i></div>`:'')}${k(v.metrics.longestBreak+' min','Longest time off position')}${k(v.violations.length?`<span class="pill p-bad">${v.violations.length} conflicts</span>`:'<span class="pill p-ok">Clear</span>','Rule check')}</div>`}
 const rlOf=id=>{const p=S.data.people.find(x=>x.id===id);return p?role(p):'certified'};
 function variants(){const c={},v={};S.res.people.forEach(q=>{const k=rlOf(q.id);v[q.id]=(c[k]=(c[k]||0))%3;c[k]++});return v}
-function grid(){const r=S.res,V=variants(),K=r.rows.map(row=>row.a.map(x=>JSON.stringify(x)));
+function grid(){const r=S.res,V=variants();
+ const isCombo=j=>!!(r.requires[j]&&r.requires[j].length>1);
+ const cols=r.pos.map((_,j)=>j).filter(j=>!isCombo(j)),combos=r.pos.map((_,j)=>j).filter(isCombo);
+ // Combined positions are not shown as extra columns. While two positions are combined, the person covering them appears in the
+ // normal columns for those positions (one wide cell when the columns sit side by side), with the combination written under their initials.
+ const cells=r.rows.map((row,ri)=>{const base=cols.map(j=>({x:row.a[j],j,combo:null,span:1}));
+  combos.forEach(c=>{const x=row.a[c];if(!(r.required[ri][c]||(x&&x!=='—')))return;const label=r.requires[c].join(' + ');
+   const ci=r.requires[c].map(n=>cols.findIndex(j=>r.pos[j]===n)).filter(k=>k>=0).sort((a,b)=>a-b);if(!ci.length)return;
+   let adj=true;for(let k=1;k<ci.length;k++)if(ci[k]!==ci[k-1]+1)adj=false;
+   ci.forEach((k,n)=>{base[k]={x,j:c,combo:label,span:adj?(n===0?ci.length:0):1}})});return base});
+ const keyOf=cl=>JSON.stringify(cl.x)+'|'+(cl.combo||'')+'|'+cl.span;
+ const K=cells.map(row=>row.map(keyOf));
  const where=(ri,id)=>{const row=r.rows[ri];if(!row)return -1;return row.a.findIndex(c=>c===id)};
  const pname=j=>esc(r.requires[j]&&r.requires[j].length>1?r.requires[j].join('+'):r.pos[j]);
  const slideTag=(ri,id,start,end)=>{let h='';if(start){const b=where(ri-1,id);if(b>=0&&b!==where(ri,id))h+=`<small class="sl in">\u2190 from ${pname(b)}</small>`}if(end){const n=where(ri+1,id);if(n>=0&&n!==where(ri,id))h+=`<small class="sl out">\u2192 to ${pname(n)} ${clk(r.rows[ri+1].t)}</small>`}return h};
- const off=r.rows.map((_,ri)=>r.pos.map((_,j)=>{let o=0;while(ri-o-1>=0&&K[ri-o-1][j]===K[ri][j])o++;return o}));
- const len=r.rows.map((_,ri)=>r.pos.map((_,j)=>{let l=off[ri][j]+1;while(ri-off[ri][j]+l<r.rows.length&&K[ri-off[ri][j]+l][j]===K[ri][j])l++;return l}));
- let h='<div class="scroll"><table class="rot"><tr><th>Time</th>'+r.pos.map((p,j)=>`<th>${esc(r.requires[j]&&r.requires[j].length>1?r.requires[j].join(' + '):p)}</th>`).join('')+'</tr>';
- r.rows.forEach((row,ri)=>{h+=`<tr><td class="tm ${row.t%60===0?'hr':''}">${clk(row.t)}</td>`+row.a.map((x,j)=>{const at=`data-ri="${ri}" data-j="${j}"`;
-  if(x==='—')return r.required[ri][j]?`<td class="v" ${at}>Open</td>`:'<td class="c">·</td>';
-  const o=off[ri][j],L=len[ri][j],same=o>0,end=o===L-1,t0=row.t-o*15,rng=o===1?clk(t0)+'–'+clk(t0+L*15):'';
-  const cls=`p ${same?'same':'s'} ${end?'e':''} ${o===1?'rng':''}`,txt=same?rng:null;
-  if(Array.isArray(x))return `<td class="t ${cls}" ${at}>${same?rng:esc(x[0])+' → '+esc(x[1])}</td>`;
-  return `<td class="${cls} rl-${rlOf(x)}" ${at} data-who="${esc(x)}" style="--v:${V[x]||0}">${same?rng:esc(x)}${slideTag(ri,x,o===0,end)}</td>`}).join('')+'</tr>'});return h+'</table></div>'}
+ const off=r.rows.map((_,ri)=>cols.map((_,ci)=>{let o=0;while(ri-o-1>=0&&K[ri-o-1][ci]===K[ri][ci])o++;return o}));
+ const len=r.rows.map((_,ri)=>cols.map((_,ci)=>{let l=off[ri][ci]+1;while(ri-off[ri][ci]+l<r.rows.length&&K[ri-off[ri][ci]+l][ci]===K[ri][ci])l++;return l}));
+ let h='<div class="scroll"><table class="rot"><tr><th>Time</th>'+cols.map(j=>`<th>${esc(r.pos[j])}</th>`).join('')+'</tr>';
+ r.rows.forEach((row,ri)=>{h+=`<tr><td class="tm ${row.t%60===0?'hr':''}">${clk(row.t)}</td>`+cells[ri].map((cl,ci)=>{if(cl.span===0)return'';const x=cl.x,j=cl.j,at=`data-ri="${ri}" data-j="${j}"`,cs=cl.span>1?` colspan="${cl.span}"`:'';
+  if(x==='—'||x===undefined)return r.required[ri][j]?`<td class="v" ${at}${cs}>Open${cl.combo&&off[ri][ci]===0?`<small class="cmb">${esc(cl.combo)} combined</small>`:''}</td>`:'<td class="c"'+cs+'>·</td>';
+  const o=off[ri][ci],L=len[ri][ci],same=o>0,end=o===L-1,t0=row.t-o*15,rng=o===1?clk(t0)+'–'+clk(t0+L*15):'';
+  const cls=`p ${same?'same':'s'} ${end?'e':''} ${o===1?'rng':''}`,tag=cl.combo&&o===0?`<small class="cmb">${esc(cl.combo)} combined</small>`:'';
+  if(Array.isArray(x))return `<td class="t ${cls}" ${at}${cs}>${same?rng:esc(x[0])+' → '+esc(x[1])+tag}</td>`;
+  return `<td class="${cls} rl-${rlOf(x)}" ${at}${cs} data-who="${esc(x)}" style="--v:${V[x]||0}">${same?rng:esc(x)+tag}${slideTag(ri,x,o===0,end)}</td>`}).join('')+'</tr>'});return h+'</table></div>'}
 function legend(){const V=variants(),by={};S.res.people.forEach(q=>{const p=S.data.people.find(x=>x.id===q.id);if(p)(by[role(p)]=by[role(p)]||[]).push(q.id)});
  return '<div class="card noprint" style="margin:0 0 12px;padding:10px 14px">'+AREAS.filter(a=>by[a[0]]).map(a=>`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:3px 0"><b style="min-width:78px">${a[1]}</b>${by[a[0]].map(id=>`<span class="pill rl-${a[0]}" style="--v:${V[id]||0}">${esc(id)}</span>`).join('')}</div>`).join('')+'</div>'}
 function awaySummary(){const ev=(S.data.events||[]);if(!ev.length)return'';return `<div class="card" style="margin-bottom:10px"><b>Away from the operation</b> <span class="pill">${ev.length}</span><div class="sub" style="margin-top:4px">${ev.map(e=>esc(e.id)+', '+esc(e.type)+(e.full?' (whole shift)':' '+esc(e.start)+'-'+esc(e.end))).join(' · ')}</div></div>`}
@@ -1758,7 +1785,9 @@ const laneKey=(a,b)=>a+'|'+b;
 function shiftName(st){const h=+st.split(':')[0];return h>=5&&h<11?'Day':h>=11&&h<19?'Evening':'Midnight'}
 function ensureLanes(){const d=S.data;d.lanes=d.lanes||[];const have=new Set(d.lanes.map(l=>laneKey(l.start,l.end)));
  d.people.forEach(p=>{if(p.active===false)return;const k=laneKey(p.start,p.end);if(!have.has(k)){have.add(k);let nm=shiftName(p.start),n=2;const names=d.lanes.map(l=>l.name);const base=nm;while(names.includes(nm))nm=base+' '+n++;d.lanes.push({name:nm,start:p.start,end:p.end})}});
- if(!d.lanes.length)d.lanes.push({name:'Day',start:'06:00',end:'14:00'});return d.lanes}
+ if(!d.lanes.length)d.lanes.push({name:'Day',start:'06:00',end:'14:00'});
+ // Shifts are always listed from the earliest start to the latest.
+ d.lanes.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:a.end<b.end?-1:a.end>b.end?1:0);return d.lanes}
 const chipHtml=(p,i)=>`<span class="chip rl-${role(p)} ${p.trainingOn===false?'paused':''} ${S.selChip===i?'sel':''}" draggable="true" data-chip="${i}" title="${esc(p.id)} · ${esc(p.os?'OS':p.trainer?'OJTI':(p.training&&p.training.length)?'Trainee':'Certified')}" tabindex="0">${esc(initials(p.id))}</span>`;
 
 const isTrainee=p=>!p.os&&!p.trainer&&p.training&&p.training.length;
@@ -1769,9 +1798,9 @@ function boardHtml(){const d=S.data,lanes=ensureLanes(),ps=d.people;
  const bench=ps.map((p,i)=>[p,i]).filter(([p])=>p.active===false);
  const sel=S.selChip!=null&&ps[S.selChip];
  const laneHtml=(l,li)=>{const m=inLane(l);return `<div class="lane" data-lane="${li}"><div class="lanehead"><input type="text" data-lf="name" data-li="${li}" value="${esc(l.name)}" aria-label="Shift name"><input type="time" data-lf="start" data-li="${li}" value="${l.start}" aria-label="Start"><span class="sub">to</span><input type="time" data-lf="end" data-li="${li}" value="${l.end}" aria-label="End"><span class="pill p-ok">${m.length}</span>${sel?`<button class="btn" data-place="${li}">Place ${esc(initials(sel.id))} here</button>`:''}${m.length?'':`<button class="btn g" data-lanedel="${li}">Remove shift</button>`}</div><div class="chips">${m.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drop people here</span>'}</div>${trRow(m)}<div class="lanedd"><input type="text" data-lanetext="${li}" placeholder="Type names or initials, separated by commas: AB, CD, Rivera" aria-label="Add people to ${esc(l.name)}"><select data-lanerole="${li}"><option value="certified">Certified</option><option value="trainee">Trainee</option><option value="ojti">OJTI</option><option value="os">OS</option></select><button class="btn" data-laneadd="${li}">Add</button></div></div>`};
- return `<h2>Shifts</h2><p class="sub noprint">Drag initials onto a shift (drag them out of the shift to take them off for the day), or tap a person and then tap “Place here”. You can also type names under each shift. Hours come from the shift, so you set them once.</p>`+
+ return `<h2>Shifts</h2><p class="sub noprint">On a computer, drag initials onto a shift, or drag them out of the shift to take them off for the day. On a phone, press and hold a person for half a second, then slide your finger. You can also tap a person, then tap “Place here” or “Off today”. Or type names under each shift. Shifts are listed earliest first, and hours come from the shift, so you set them once.</p>`+(sel?`<div class="selbar noprint" role="status"><b>${esc(sel.id)}</b><span class="sub">selected</span>${sel.active!==false?'<button class="btn" data-place="bench">Off today</button>':''}<button class="btn g" data-cancelsel="1">Cancel</button></div>`:'')+
  `<div class="legend noprint"><span class="sub">Colors:</span><span class="chip rl-certified">Certified</span><span class="chip rl-trainee">Trainee</span><span class="chip rl-ojti">OJTI</span><span class="chip rl-os">OS</span></div>`+
- `<div class="board">${lanes.map(laneHtml).join('')}<div class="lane bench" data-lane="bench"><div class="lanehead"><b>Not working today</b><span class="pill">${bench.length}</span>${sel&&sel.active!==false?'<button class="btn g" data-place="bench">Move '+esc(initials(sel.id))+' here</button>':''}</div><div class="chips">${bench.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drag people here to leave them off today’s rotation</span>'}</div></div></div>`+
+ `<div class="board">${lanes.map(laneHtml).join('')}<div class="lane bench" data-lane="bench"><div class="lanehead"><b>Not working today</b><span class="pill">${bench.length}</span></div><div class="chips">${bench.map(([p,i])=>chipHtml(p,i)).join('')||'<span class="sub">Drag people here to leave them off today’s rotation</span>'}</div></div></div>`+
  `<div class="row noprint"><button class="btn g" id="lane_add">+ Add a shift</button><button class="btn g" id="clear_all">Remove everyone</button><button class="btn" id="regen2">Generate rotation</button></div>`}
 function placePerson(i,target){const d=S.data,p=d.people[i];if(!p)return;if(target==='bench')p.active=false;else{const l=d.lanes[+target];if(!l)return;p.start=l.start;p.end=l.end;p.active=true}S.stale=true;save()}
 function laneAddText(li,txt,rl){const d=S.data,l=d.lanes[li],all=d.positions.split(',').map(x=>x.trim()).filter(Boolean);
@@ -1883,7 +1912,8 @@ function impHtml(){const m=S.imp;if(!m)return '';const bad=m.errors.length&&!m.p
  (m.warnings.length?'<p class="warn"><b>Please review</b><br>'+m.warnings.map(e=>'Row '+e.row+': '+esc(e.text)).join('<br>')+'</p>':'')+
  (m.people.length?`<p class="sub">Positions found: ${m.positions.map(esc).join(', ')}</p><div class="row"><label class="sub">Max minutes on position <input type="number" id="imax" value="90" min="30" max="240" step="15" style="width:80px"></label><label class="sub">Break minutes <input type="number" id="ibrk" value="30" min="15" max="120" step="15" style="width:80px"></label></div>`:'')+
  `<div class="row" style="margin-top:10px">${m.people.length&&!bad?'<button class="btn" id="csvload">Load and generate</button>':''}<button class="btn g" id="csvcancel">Cancel</button></div></div>`}
-function setupHtml(){return `${S.msg?`<div class="banner bad">${esc(S.msg)}</div>`:''}<h2>Choose your facility type</h2><div class="grid2">${Object.entries(TPL).filter(([k,t])=>t.g==='atc').map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div><h2>Other workplaces</h2><div class="grid2">${Object.entries(TPL).filter(([k,t])=>t.g!=='atc').map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div>
+const savedHtml=()=>{const a=savedList();return `<h2>Saved rosters</h2><div class="card"><p class="sub" style="margin-top:0">Save a day by name (for example “Tue 12/22”) and open it again later. Saved rosters stay on this device.</p>${S.data?`<div class="row"><input type="text" id="sv_name" value="${esc(new Date().toLocaleDateString([],{weekday:'short',month:'numeric',day:'numeric'}))}" aria-label="Name for this roster" style="min-width:0;flex:1 1 140px"><button class="btn" id="sv_go">Save current roster</button></div>`:'<p class="sub">Choose a facility type below first.</p>'}${a.length?`<div style="margin-top:10px">${a.map((x,i)=>`<div class="row" style="align-items:center;justify-content:space-between;gap:8px;margin:6px 0"><span><b>${esc(x.name)}</b> <span class="sub">${esc(new Date(x.at).toLocaleString([],{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}))} · ${x.data&&x.data.people?x.data.people.length:0} people</span></span><span class="row"><button class="btn" data-svload="${i}">Open</button><button class="btn g" data-svdel="${i}">Delete</button></span></div>`).join('')}</div>`:'<p class="sub">Nothing saved yet.</p>'}</div>`};
+function setupHtml(){return `${S.msg?`<div class="banner bad">${esc(S.msg)}</div>`:''}${savedHtml()}<h2>Choose your facility type</h2><div class="grid2">${Object.entries(TPL).filter(([k,t])=>t.g==='atc').map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div><h2>Other workplaces</h2><div class="grid2">${Object.entries(TPL).filter(([k,t])=>t.g!=='atc').map(([k,t])=>`<div class="card tpl" data-tpl="${k}"><b>${t.n}</b><span class="sub">${t.d}</span></div>`).join('')}</div>
  <h2>Import from a spreadsheet</h2><div class="card"><p class="sub" style="margin-top:0">Upload a CSV file, or copy rows from Excel or Google Sheets and paste them below. Columns: <b>Name, Start, End, Qualified for</b> (required), plus <b>Training for, Trainer, Supervisor</b> (optional). Separate several positions with semicolons.</p>
  <div class="row"><label class="btn g">Choose CSV file<input id="csvfile" type="file" accept=".csv,.tsv,.txt,text/csv" hidden></label><button class="btn g" id="csvtemplate">Download template</button></div>
  <textarea id="csvpaste" rows="4" style="width:100%;margin-top:10px;font:12px monospace;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px" placeholder="Or paste rows here (header row first)">${esc(S.paste||'')}</textarea><div class="row" style="margin-top:8px"><button class="btn g" id="csvparse">Check pasted rows</button></div></div>${impHtml()}<h2>Your data</h2><div class="row"><label class="btn g">Import saved roster (.json)<input id="file" type="file" accept=".json" hidden></label><button class="btn g" id="export" ${S.data?'':'disabled'}>Export roster</button><button class="btn g" id="print" ${S.res?'':'disabled'}>Print rotation</button></div>
@@ -1944,13 +1974,14 @@ function posAdd(id){const d=S.data,v=x=>($('#'+x)||{}).value||'';
   d.splits=d.splits||[];d.splits.push({parent:v('ns_parent'),names:n,windows:[{from:v('ns_from'),to:v('ns_to')}]});return dirtyPos()}}
 const TITLES={rotation:['Rotation','Today’s assignments, built and checked automatically'],team:['Team','Certified, trainees, OS and OJTI'],positions:['Positions','Open hours, combined positions and split positions'],guidelines:['Guidelines','The rules the generator follows, and where each one comes from'],insights:['Insights','Coverage, training and workload'],setup:['Setup','Templates, import and export']};
 function render(){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- const [t,s]=TITLES[S.view];$('#eng').textContent='Build 23 · '+(S.res?S.res.people.length+' people':'ready');
+ const [t,s]=TITLES[S.view];$('#eng').textContent='Build 25 · '+(S.res?S.res.people.length+' people':'ready');
  const body=S.view==='rotation'?viewRotation():S.view==='team'?viewTeam():S.view==='positions'?viewPositions():S.view==='guidelines'?viewGuidelines():S.view==='insights'?viewInsights():setupHtml();
- $('#app').innerHTML=`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
+ const saveNote=S.noStore?`<div class="banner bad noprint"><b>This browser is not saving.</b> Private browsing or a preview window blocks it, so a refresh will clear your work. Open the RosterIQ web address in Safari or Chrome (or add it to your home screen), or use Setup, Export, to keep a copy.</div>`:'';
+ $('#app').innerHTML=saveNote+`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div><div class="row"><button class="btn g" id="theme">Light / dark</button>${S.data?'<button class="btn g" id="saveas">Save as…</button><button class="btn" id="gen">Generate rotation</button>':''}</div></div>`+(S.data&&S.savedAt&&!S.noStore?`<div class="sub noprint" style="margin:-6px 0 8px">Saved on this device at ${new Date(S.savedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}. A refresh keeps your people, shifts and rotation.${S.savedNote?' <b>'+esc(S.savedNote)+'</b>':''}</div>`:'')+body+`<p class="sub noprint" style="margin:28px 0 8px;text-align:center">© 2026 Andrew Lewis. All rights reserved. RosterIQ beta. Not legal or compliance advice.</p>`}
 const snap=()=>JSON.stringify(S.res.rows);
-function edit(ri,j,val){S.hist.push(snap());S.fut=[];S.res.rows[ri].a[j]=val;check();render()}
-function undo(){if(!S.hist.length)return;S.fut.push(snap());S.res.rows=JSON.parse(S.hist.pop());check();render()}
-function redo(){if(!S.fut.length)return;S.hist.push(snap());S.res.rows=JSON.parse(S.fut.pop());check();render()}
+function edit(ri,j,val){S.hist.push(snap());S.fut=[];S.res.rows[ri].a[j]=val;check();saveRes();render()}
+function undo(){if(!S.hist.length)return;S.fut.push(snap());S.res.rows=JSON.parse(S.hist.pop());check();saveRes();render()}
+function redo(){if(!S.fut.length)return;S.hist.push(snap());S.res.rows=JSON.parse(S.fut.pop());check();saveRes();render()}
 document.addEventListener('click',e=>{const t=e.target.closest('button,td,.tpl');if(!t)return;
  if(t.dataset.pk)return posClick(t);if(/^n[pcs]_add$/.test(t.id))return posAdd(t.id);
  if(t.dataset.v)return go(t.dataset.v);if(t.id==='gen'||t.id==='regen')return gen();if(t.id==='undo')return undo();if(t.id==='redo')return redo();
@@ -1978,12 +2009,34 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.pk)return p
  if(t.dataset.f==='role'){setRole(S.data.people[+t.dataset.i],t.value);S.stale=true;save();return render()}
  if(t.dataset.f){const p=S.data.people[+t.dataset.i],f=t.dataset.f,l=x=>x.split(',').map(s=>s.trim()).filter(Boolean);
   p[f]=f==='active'||f==='cicCandidate'?t.checked:f==='quals'||f==='training'?l(t.value):t.value;if(f==='cicCandidate'&&!t.checked)delete p.cicCandidate;if(f==='training'){p.trainNow=p[f].length>0;if(!p.trainNow)p.training=autoTrain(p);p.training=(p.training||[]).filter(q=>!isCicName(q))}if(f==='quals'&&role(p)==='trainee'&&!p.trainNow)p.training=autoTrain(p);S.stale=true;save();if(f==='quals'||f==='cicCandidate')render()}});
-if(S.data)gen();else go('setup');
+if(S.data){let ui={};try{ui=JSON.parse(localStorage.getItem(KEY+'-ui')||'{}')||{}}catch(e){}
+ if(restoreRes())go(['rotation','team','positions','guidelines','insights','setup'].includes(ui.view)?ui.view:'rotation');else gen()}else go('setup');
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(function(){})}
 /* ---- shift board interactions ---- */
 let dragI=null;
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-chip]');if(!c)return;dragI=+c.dataset.chip;c.classList.add('dragging');try{e.dataTransfer.setData('text/plain',String(dragI));e.dataTransfer.effectAllowed='move'}catch(_){}});
+/* Phones and tablets: press and hold a person, then slide. Same result as a mouse drag. */
+let tch=null,tghost=null;
+const laneAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('[data-lane]'):null};
+const dropPerson=(i,l)=>{S.selChip=null;S.boardMsg='';
+ if(l)placePerson(i,l.dataset.lane);
+ else{const p=S.data&&S.data.people[i];if(p&&p.active!==false&&S.view==='team'){placePerson(i,'bench');S.boardMsg=initials(p.id)+' is off the schedule for today. Drag them back onto a shift to undo.'}}
+ render()};
+document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('[data-chip]');if(!c||e.touches.length!==1)return;const t=e.touches[0];
+ tch={i:+c.dataset.chip,x:t.clientX,y:t.clientY,on:false,el:c,timer:setTimeout(()=>{if(!tch)return;tch.on=true;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}
+  tghost=c.cloneNode(true);tghost.classList.add('tghost');tghost.removeAttribute('draggable');tghost.style.left=tch.x+'px';tghost.style.top=tch.y+'px';document.body.appendChild(tghost);c.classList.add('touchdrag')},250)}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!tch)return;const t=e.touches[0];
+ if(!tch.on){if(Math.hypot(t.clientX-tch.x,t.clientY-tch.y)>10){clearTimeout(tch.timer);tch=null}return}
+ e.preventDefault();tch.px=t.clientX;tch.py=t.clientY;if(tghost){tghost.style.left=t.clientX+'px';tghost.style.top=t.clientY+'px'}
+ const l=laneAt(t.clientX,t.clientY);document.querySelectorAll('.lane.over').forEach(x=>x!==l&&x.classList.remove('over'));if(l)l.classList.add('over');
+ const h=window.innerHeight;tch.scroll=t.clientY<90?-12:t.clientY>h-150?12:0;
+ if(tch.scroll&&!tch.raf){const step=()=>{if(!tch||!tch.on||!tch.scroll){if(tch)tch.raf=0;return}window.scrollBy(0,tch.scroll);const m=document.querySelector('main');if(m&&m.scrollHeight>m.clientHeight)m.scrollBy(0,tch.scroll);tch.raf=requestAnimationFrame(step)};tch.raf=requestAnimationFrame(step)}},{passive:false});
+const endTouch=(e,cancel)=>{if(!tch)return;const d=tch;clearTimeout(d.timer);tch=null;
+ if(tghost){tghost.remove();tghost=null}document.querySelectorAll('.touchdrag,.lane.over').forEach(x=>x.classList.remove('touchdrag','over'));
+ if(!d.on)return;if(e.cancelable)e.preventDefault();if(cancel||d.px===undefined)return;dropPerson(d.i,laneAt(d.px,d.py))};
+document.addEventListener('touchend',e=>endTouch(e,false),{passive:false});document.addEventListener('touchcancel',e=>endTouch(e,true),{passive:false});
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-chip]'))e.preventDefault()});
 document.addEventListener('dragend',()=>{dragI=null;document.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))});
 document.addEventListener('dragover',e=>{if(dragI==null)return;e.preventDefault();const l=e.target.closest&&e.target.closest('[data-lane]');document.querySelectorAll('.lane.over').forEach(x=>x!==l&&x.classList.remove('over'));if(l)l.classList.add('over')});
 document.addEventListener('drop',e=>{if(dragI==null)return;const l=e.target.closest&&e.target.closest('[data-lane]');e.preventDefault();const i=dragI;dragI=null;S.selChip=null;S.boardMsg='';
@@ -1991,12 +2044,17 @@ document.addEventListener('drop',e=>{if(dragI==null)return;const l=e.target.clos
  else{const p=S.data&&S.data.people[i];if(p&&p.active!==false&&S.view==='team'){placePerson(i,'bench');S.boardMsg=initials(p.id)+' is off the schedule for today. Drag them back onto a shift to undo.'}}
  render()});
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+ const sg=t.closest('#sv_go');if(sg){const n=document.getElementById('sv_name');saveAs(n?n.value:'');return render()}
+ const sl=t.closest('[data-svload]');if(sl)return loadSaved(+sl.dataset.svload);
+ const sd=t.closest('[data-svdel]');if(sd){const a=savedList();if(confirm('Delete the saved roster “'+(a[+sd.dataset.svdel]||{}).name+'”?')){a.splice(+sd.dataset.svdel,1);putSaved(a)}return render()}
+ if(t.closest('#saveas')){const nm=prompt('Name this roster',new Date().toLocaleDateString([],{weekday:'short',month:'numeric',day:'numeric'}));if(nm!==null){saveAs(nm);S.boardMsg='';S.savedNote='Saved “'+(cleanName(nm)||'Roster')+'”. Open it again from Setup.';return render()}return}
+ if(t.closest('[data-cancelsel]')){S.selChip=null;return render()}
  const c=t.closest('[data-chip]');if(c){const i=+c.dataset.chip;S.selChip=S.selChip===i?null:i;return render()}
  const pl=t.closest('[data-place]');if(pl){placePerson(S.selChip,pl.dataset.place);S.selChip=null;S.boardMsg='';return render()}
  const la=t.closest('[data-laneadd]');if(la){const li=+la.dataset.laneadd,inp=document.querySelector('[data-lanetext="'+li+'"]'),rl=document.querySelector('[data-lanerole="'+li+'"]').value;if(inp&&inp.value.trim())laneAddText(li,inp.value,rl);return render()}
  const ld=t.closest('[data-lanedel]');if(ld){S.data.lanes.splice(+ld.dataset.lanedel,1);save();return render()}
  if(t.id==='lane_add'){const ls=ensureLanes(),last=ls[ls.length-1];ls.push({name:'Shift '+(ls.length+1),start:last.end,end:last.end});save();return render()}
- if(t.id==='clear_all'){if(confirm('Remove everyone from this roster? Shifts and positions stay.')){S.data.people=[];S.selChip=null;S.stale=true;save();S.res=null;S.v=null}return render()}
+ if(t.id==='clear_all'){if(confirm('Remove everyone from this roster? Shifts and positions stay.')){S.data.people=[];S.selChip=null;S.stale=true;save();S.res=null;S.v=null;saveRes()}return render()}
  if(t.id==='regen2'){const g=document.getElementById('regen');if(g)g.click();else document.getElementById('gen')&&document.getElementById('gen').click()}
 });
 document.addEventListener('keydown',e=>{const t=e.target;if(t.matches&&t.matches('[data-lanetext]')&&e.key==='Enter'){e.preventDefault();const li=+t.dataset.lanetext,rl=document.querySelector('[data-lanerole="'+li+'"]').value;if(t.value.trim())laneAddText(li,t.value,rl);render()}
